@@ -40,7 +40,7 @@ export async function showCards(container) {
       ${!card || card.active ? `<label class="prep-field">QR ve NFC’ye yazılacak adres<input readonly value="${esc(printUrl)}"></label>
       <div class="prep-actions"><button class="button outline" data-copy>Adresi kopyala</button><button class="button primary" data-download>QR indir (SVG)</button></div>` : ''}
       ${card ? `<p>${card.active ? (target ? 'Etkin' : 'Baskıya hazır') : 'Devre dışı'} · ${card.mode==='dynamic' ? 'Kalan değişiklik hakkı: '+(dynamicQrChangeLimit-card.changes) : card.mode==='static' ? 'Sabit hedef kilitli' : 'İlk atama bekleniyor'}</p>` : ''}
-      ${card ? `<button class="button outline" data-batch="${esc(card.batch)}">Baskı serisini indir</button>` : ''}
+      ${card?.active ? `<button class="button outline" data-batch="${esc(card.batch)}">Baskı serisini indir</button>` : ''}
       ${card?.active && card.mode!=='static' && card.changes<dynamicQrChangeLimit ? `<form data-edit>${card.target ? '' : '<label class="prep-field">İlk atamadan sonra<select name="mode"><option value="static">Sabit · Hedef kilitlenir</option><option value="dynamic">Dinamik · 3 değişiklik hakkı</option></select></label>'}${targetField}<label><input type="checkbox" required> Son adresi kontrol ettim.</label><div class="prep-actions"><button class="button outline">${target?'Hedefi güncelle':'İlk hedefi ata'}</button></div></form>` : ''}
       ${card?.active ? `
       <div class="prep-actions"><button class="text-link" data-disable>Kartı devre dışı bırak</button></div>` : ''}`;

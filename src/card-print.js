@@ -7,7 +7,9 @@ export const cardSvg = url => qr.toString(url,{type:'svg',margin:4,errorCorrecti
 export async function printBatch(rows) {
   const files = Object.create(null);
   const manifest = ['referans,svg,qr_ve_nfc_adresi'];
-  for (const row of rows) {
+  const printable = rows.filter(row => row.active === 1);
+  if (!printable.length) throw new Error('Bu seride baskıya açık kart kalmadı.');
+  for (const row of printable) {
     const name = row.reference.replaceAll('/','-')+'.svg';
     const url = printedUrl(row.code);
     files[name] = strToU8(await cardSvg(url));

@@ -55,7 +55,14 @@ async function identitySession(request,env,fetcher){
   if(!user?.email_confirmed_at)throw new ApiError(403,'Önce e-posta adresinizi doğrulayın.');
   return {token,user:{id:user.id,email:user.email,name:user.user_metadata?.full_name||''},renewed};
 }
-async function adminSession(request,env,fetcher){const session=await identitySession(request,env,fetcher);return {...session,user:await rpc(env,session.token,'admin_session',{},fetcher)};}
+async function adminSession(request,env,fetcher){
+  const session = await identitySession(request,env,fetcher);
+  const user = await rpc(env,session.token,'admin_session',{},fetcher);
+  if (!user?.id || user.id !== session.user.id || !['owner','operator'].includes(user.role)) {
+    throw new ApiError(403,'Yönetici yetkisi gerekiyor.');
+  }
+  return {...session,user};
+}
 function password(value){if(typeof value!=='string'||value.length<12||value.length>128||value.includes('\0'))throw new InputError('Parola 12–128 karakter olmalı.');return value;}
 const authOrigin=(url,env)=>url.origin===env.LEGACY_APP_ORIGIN?url.origin:(env.APP_ORIGIN||url.origin);
 const nextPath=value=>value==='/siparis/'?'/siparis/':'/hesabim/';

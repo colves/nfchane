@@ -7,7 +7,7 @@ import {printBatch,cardSvg} from '../src/card-print.js';
 import {cardTarget} from '../src/card-target.js';
 import {printedUrl} from '../src/card-series.js';
 
-function fixture() {
+function fixture(adminRecord = {id:'admin',role:'owner'}) {
   const db = new DatabaseSync(':memory:');
   const storage = {
     sql:{exec:(sql,...args)=>db.prepare(sql).all(...args)},
@@ -21,7 +21,7 @@ function fixture() {
   const env = {SUPABASE_URL:'https://test.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_test',
     ADMIN_LOGIN_EMAIL:'owner@example.invalid',APP_ORIGIN:'https://nfchane.com',
     CARD_LINKS:{idFromName:n=>n,get:()=>({fetch:(url,init)=>object.fetch(new Request(url,init))})}};
-  const identity = async url=>Response.json(url.endsWith('/user') ? {email_confirmed_at:'2026-01-01',id:'admin'} : {id:'admin'});
+  const identity = async url=>Response.json(url.endsWith('/user') ? {email_confirmed_at:'2026-01-01',id:'admin'} : adminRecord);
   const admin=(suffix='',method='GET',data,headers={})=>handleApi(new Request(env.APP_ORIGIN+'/api/admin/cards'+suffix,{
     method,headers:{Origin:env.APP_ORIGIN,Cookie:'__Host-nfchane_access=test','Content-Type':'application/json',...headers},body:JSON.stringify(data)
   }),env,identity);
@@ -100,5 +100,39 @@ test('public code never grants administration; only public HTTPS destinations pa
     assert.equal((await admin('/'+r.code,'PATCH',{action:'target',target:url,mode:'dynamic',version:1})).status,400);
   }
   assert.equal(cardTarget(' https://WA.me/905000000000 '),'https://wa.me/905000000000');
+  db.close();
+});
+
+test('only a matching administrator can list or reserve printed codes',async()=>{
+  for (const actor of [null,{id:'admin',role:'customer'},{id:'another',role:'owner'}]) {
+    const {admin,reserve,db}=fixture(actor);
+    assert.equal((await admin()).status,403);
+    assert.equal((await reserve()).status,403);
+    assert.equal(db.prepare('SELECT count(*) AS n FROM cards').get().n,0);
+    db.close();
+  }
+});
+
+test('retirement isolates the card and excludes it from all future print exports',async()=>{
+  const {reserve,admin,scan,db}=fixture();
+  const rows=await (await reserve()).json();
+  for (const [i,row] of rows.entries()) {
+    await admin('/'+row.code,'PATCH',{action:'target',version:1,target:'https://example.com/shop/'+i,mode:'dynamic'});
+  }
+  const retire=row=>admin('/'+row.code,'PATCH',{action:'disable',version:2});
+  const batch=async()=>await (await admin('?batch='+rows[0].batch)).json();
+  assert.equal((await retire(rows[0])).status,200);
+  const gone=await scan(rows[0].code);
+  assert.equal(gone.status,410);
+  assert.equal(gone.headers.get('Location'),null);
+  const other=await scan(rows[1].code);
+  assert.equal(other.headers.get('Location'),'https://example.com/shop/1');
+  assert.equal(other.headers.get('Referrer-Policy'),'no-referrer');
+  const files=unzipSync(await printBatch(await batch()));
+  assert.equal(Object.keys(files).length,2);
+  assert.ok(!strFromU8(files['kart-eslesmeleri.csv']).includes(rows[0].code));
+  assert.ok(strFromU8(files['kart-eslesmeleri.csv']).includes(rows[1].code));
+  assert.equal((await retire(rows[1])).status,200);
+  await assert.rejects(printBatch(await batch()),/baskıya açık/);
   db.close();
 });
