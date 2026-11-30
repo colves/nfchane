@@ -23,7 +23,7 @@ export async function showCards(container) {
     <form data-reserve><div class="prep-fields"><label class="prep-field">Ürün<select name="product">${options(cardProducts)}</select></label><label class="prep-field">Yöntem<select name="method">${options(cardMethods)}</select></label><label class="prep-field">Adet<input type="number" min="1" max="100" value="1" name="count" required></label></div><label><input type="checkbox" name="sample"> Deneme serisi (stok numarası kullanmaz)</label><p>Her fiziksel kart ayrı numara alır. Hedefi baskıdan sonra atayabilirsiniz.</p><button class="button primary">Baskı serisi oluştur</button></form><div data-result></div></section><details class="prep-panel"><summary>Kişiye özel doğrudan sabit kart hazırla</summary><form data-create>
     ${targetField}<label><input type="checkbox" required> Son adresi kontrol ettim.</label>
     <div class="prep-actions"><button class="button primary">Kartı hazırla</button></div></form></details>
-    <section class="prep-panel"><h2>Kayıtlı kartlar</h2><form data-find><label class="prep-field">Seri numarasıyla ara<input placeholder="ins/onlyqr/qr3" name="reference" maxlength="64"></label><div class="prep-actions"><button class="button outline">Listele</button></div></form>
+    <section class="prep-panel"><h2>Kayıtlı kartlar</h2><form data-find><label class="prep-field">Ürün veya seri numarasıyla ara<input type="search" placeholder="Google, Instagram veya ins/onlyqr/qr3" name="reference" maxlength="64"></label><div class="prep-actions"><button class="button outline">Listele</button></div></form>
     <div data-list class="prep-actions"></div></section><p data-notice role="status"></p><section data-detail class="prep-panel" hidden></section>`;
 
   const detail = panel.querySelector('[data-detail]');
@@ -47,10 +47,21 @@ export async function showCards(container) {
     const input = detail.querySelector('[name=target]');
     if (input) input.value = target;
   }
-  async function refresh() {
+  let listedReference, nextPage;
+  async function refresh(append = false) {
     const ref = panel.querySelector('[data-find] [name=reference]').value.trim();
-    const rows = await api(endpoint+'?reference='+encodeURIComponent(ref));
-    list.innerHTML = rows.map(row=>`<button class="button outline" data-open="${esc(row.code)}">${esc(row.reference)}${row.active ? '' : ' · Kapalı'}</button>`).join('') || '<p>Kart bulunamadı.</p>';
+    append = append && listedReference === ref && nextPage != null;
+    const params = new URLSearchParams({reference:ref,paged:'1'});
+    if (append) params.set('before',nextPage);
+    const {items:rows,next} = await api(endpoint+'?'+params);
+    listedReference = ref;
+    nextPage = next;
+    const buttons = rows.map(row=>`<button class="button outline" data-open="${esc(row.code)}">${esc(row.reference)}${row.active ? '' : ' · Kapalı'}</button>`).join('');
+    list.querySelector('[data-more]')?.remove();
+    if (!append) list.replaceChildren();
+    list.insertAdjacentHTML('beforeend',buttons);
+    if (!list.childElementCount) list.innerHTML = '<p>Kart bulunamadı.</p>';
+    if (next) list.insertAdjacentHTML('beforeend','<button class="button outline" data-more>Daha fazla göster</button>');
   }
   let pendingBatch, busy = false;
   async function perform(work) {
@@ -88,6 +99,7 @@ export async function showCards(container) {
     const button = event.target.closest('button');
     if (!button || button.form) return;
     perform(async()=>{
+      if (button.hasAttribute('data-more')) return refresh(true);
       if (button.hasAttribute('data-open')) render(await api(endpoint+'/'+button.dataset.open));
       if (button.hasAttribute('data-copy')) {
         await navigator.clipboard.writeText(printUrl);

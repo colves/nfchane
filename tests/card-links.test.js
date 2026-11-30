@@ -136,3 +136,25 @@ test('retirement isolates the card and excludes it from all future print exports
   await assert.rejects(printBatch(await batch()),/baskıya açık/);
   db.close();
 });
+
+test('product and partial reference searches include every matching series across pages',async()=>{
+  const {admin,reserve,db}=fixture();
+  const make=(count,options={})=>reserve({product:'google',count,...options});
+  await make(55);
+  const [sample]=await (await make(1,{method:'nfcqr',sample:true})).json();
+  await admin('/'+sample.code,'PATCH',{action:'disable',version:1});
+  await reserve({product:'ins',count:1});
+  const search=async(q,before='')=>await (await admin('?paged=1&reference='+encodeURIComponent(q)+before)).json();
+  const first=await search('  GOOGLE  ');
+  const second=await search('google','&before='+first.next);
+  const all=[...first.items,...second.items];
+  assert.equal(new Set(all.map(row=>row.code)).size,56);
+  assert.ok(all.every(row=>row.reference.includes('google/')));
+  assert.equal(second.next,null);
+  assert.equal((await search('Yorum NFC')).items[0].active,0);
+  assert.equal((await search('Instagram')).items.length,1);
+  assert.equal((await search('/google/onlyqr/qr1')).items.length,1);
+  assert.ok((await search('onlyqr/qr5')).items.length>1);
+  assert.equal((await search('%')).items.length,0);
+  db.close();
+});

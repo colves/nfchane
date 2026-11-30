@@ -81,6 +81,40 @@ export class CardLinkRegistry {
     }
     return json(this.batch(batch),201);
   }
+  search(input, before, paged) {
+    const normalize = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('ı','i');
+    const query = normalize(input.trim().replace(/^\/+/, ''));
+    if (query.length > 64) return failure('Arama metni en fazla 64 karakter olabilir.',400);
+    const clauses = [];
+    const values = [];
+    if (before !== null) {
+      if (!/^\d{1,15}$/.test(before)) return failure('Geçersiz sayfa.',400);
+      clauses.push('rowid < ?');
+      values.push(Number(before));
+    }
+    if (/^(?:test\/)?[a-z]+\/[a-z]+\/qr\d+$/.test(query)) {
+      clauses.push('reference = ?');
+      values.push(query);
+    } else {
+      for (const term of query.split(/\s+/).filter(Boolean)) {
+        const matches = ['instr(reference, ?) > 0'];
+        values.push(term);
+        for (const [key,label] of Object.entries({...cardProducts,...cardMethods})) {
+          if (normalize(label).includes(term)) {
+            matches.push("instr('/' || reference || '/', ?) > 0");
+            values.push('/'+key+'/');
+          }
+        }
+        clauses.push('('+matches.join(' OR ')+')');
+      }
+    }
+    const where = clauses.length ? ' WHERE '+clauses.join(' AND ') : '';
+    const rows = [...this.sql.exec('SELECT rowid AS position, '+fields+' FROM cards'+where+' ORDER BY rowid DESC LIMIT 51',...values)];
+    const more = rows.length > 50;
+    const page = rows.slice(0,50);
+    const items = page.map(({position,...row})=>row);
+    return paged ? json({items,next:more ? page.at(-1).position : null}) : json(items);
+  }
   get(code) {
     return [...this.sql.exec('SELECT '+fields+' FROM cards WHERE code=?',code)][0];
   }
@@ -99,9 +133,7 @@ export class CardLinkRegistry {
         return row ? json(row) : failure('Kart bulunamadı.',404);
       }
       if (url.searchParams.has('batch')) return json(this.batch(url.searchParams.get('batch')));
-      const ref = (url.searchParams.get('reference') || '').trim().toLowerCase().replace(/^\//,'');
-      return json(ref ? [...this.sql.exec('SELECT '+fields+' FROM cards WHERE reference=?',ref)]
-        : [...this.sql.exec('SELECT '+fields+' FROM cards ORDER BY rowid DESC LIMIT 50')]);
+      return this.search(url.searchParams.get('reference') || '',url.searchParams.get('before'),url.searchParams.get('paged') === '1');
     }
     const data = await request.json();
     return this.storage.transactionSync(() => !code && request.method === 'POST' ? this.reserve(data) : this.save(code,data,request.method));
