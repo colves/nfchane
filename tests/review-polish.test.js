@@ -10,6 +10,12 @@ test('photo product pages deliver one primary photo with options already present
   for (const p of products) {
     const html=renderProductPage(p.id);
     assert.equal((html.match(/id="selection-form"/g)||[]).length,1);
+    if (p.id === 'menu') {
+      assert.equal((html.match(/name="model"/g)||[]).length,2);
+      assert.ok(html.includes('menu-google-masa.webp') && html.includes('20 × 8 cm'));
+      assert.ok(!html.includes('menu-seffaf'));
+      continue;
+    }
     assert.ok(html.includes('type="hidden" name="material" value="clear"'));
     assert.ok(!html.includes('type="radio" name="material"'));
     assert.ok(html.includes('QR bağlantı türü'));

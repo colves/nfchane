@@ -1,3 +1,5 @@
+import { bindMenuModels } from './menu-models.js';
+import './menu-models.css';
 import { renderProductConfig, photoProductIds } from './product-config.js';
 import { renderCardMedia } from './product-media.js';
 import { renderCatalogCards } from './catalog.js';
@@ -60,6 +62,7 @@ function openProduct(id) {
   if (!pageProduct) { location.href = productPath(id, homeBase); return; }
   const detailRoot = document.querySelector('#product-detail');
   if (!detailRoot.querySelector('#selection-form')) detailRoot.innerHTML = renderProductConfig(p, homeBase);
+  if (p.id === 'menu') { bindMenuModels(detailRoot.querySelector('form')); return; }
   if (photoProductIds.includes(p.id)) {
     const root = document.querySelector('#product-detail');
     root.classList.add('photo-product-config');

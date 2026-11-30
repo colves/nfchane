@@ -4,7 +4,7 @@ const names = { hybrid: 'QR ve NFC', nfc: 'yalnız NFC', qr: 'yalnız QR' };
 
 export function menuCardAsset(connection = 'hybrid', material = 'clear', base = './') {
   if (!methods[connection] || material !== 'clear') throw new Error('Geçersiz kart görseli seçimi');
-  return `${base}images/menu/menu-seffaf-${methods[connection]}-v1${connection === 'nfc' ? '' : '-urun'}.webp`;
+  return `${base}images/menu/menu-masa.webp`;
 }
 
 export function menuCardImage(connection = 'hybrid', material = 'clear', base = './', options = {}) {

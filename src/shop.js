@@ -56,6 +56,7 @@ export function restoreCart(value) {
     let cart = [];
     for (const record of records) {
       try {
+        if (record?.productId === 'menu' && record.size === '10x10') continue;
         const selection = makeSelection(record.productId, record);
         if (!requiresQuote(selection)) cart = addToCart(cart, selection);
       } catch {
