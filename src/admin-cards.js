@@ -1,0 +1,113 @@
+import {api,esc} from './preparation.js';
+import {cardTarget} from './card-target.js';
+import {dynamicQrChangeLimit} from './card-pricing.js';
+
+import {cardProducts,cardMethods,printedUrl} from './card-series.js';
+const options = values => Object.entries(values).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+const endpoint = '/api/admin/cards';
+const targetField = '<label class="prep-field">Onaylanan son adres<input type="url" name="target" required maxlength="2048" placeholder="https://"></label>';
+
+function download(data,type,name) {
+  const link = document.createElement('a');
+  link.download = name;
+  link.href = URL.createObjectURL(new Blob([data],{type}));
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+}
+
+export async function showCards(container) {
+  const panel = document.createElement('div');
+  container.replaceChildren(panel);
+  panel.className = 'prep-detail';
+  panel.innerHTML = `<section class="prep-panel"><h2>Kart bağlantıları</h2>
+    <form data-reserve><div class="prep-fields"><label class="prep-field">Ürün<select name="product">${options(cardProducts)}</select></label><label class="prep-field">Yöntem<select name="method">${options(cardMethods)}</select></label><label class="prep-field">Adet<input type="number" min="1" max="100" value="1" name="count" required></label></div><label><input type="checkbox" name="sample"> Deneme serisi (stok numarası kullanmaz)</label><p>Her fiziksel kart ayrı numara alır. Hedefi baskıdan sonra atayabilirsiniz.</p><button class="button primary">Baskı serisi oluştur</button></form><div data-result></div></section><details class="prep-panel"><summary>Kişiye özel doğrudan sabit kart hazırla</summary><form data-create>
+    ${targetField}<label><input type="checkbox" required> Son adresi kontrol ettim.</label>
+    <div class="prep-actions"><button class="button primary">Kartı hazırla</button></div></form></details>
+    <section class="prep-panel"><h2>Kayıtlı kartlar</h2><form data-find><label class="prep-field">Seri numarasıyla ara<input placeholder="ins/onlyqr/qr3" name="reference" maxlength="64"></label><div class="prep-actions"><button class="button outline">Listele</button></div></form>
+    <div data-list class="prep-actions"></div></section><p data-notice role="status"></p><section data-detail class="prep-panel" hidden></section>`;
+
+  const detail = panel.querySelector('[data-detail]');
+  const notice = panel.querySelector('[data-notice]');
+  const list = panel.querySelector('[data-list]');
+  let current, printUrl;
+  function render(card,staticUrl) {
+    current = card;
+    printUrl = card ? printedUrl(card.code) : staticUrl;
+    const target = card ? card.target : staticUrl;
+    detail.hidden = false;
+    detail.innerHTML = `<h2>${card ? esc(card.reference) : 'Sabit kart'}</h2>
+      <p class="prep-small">${target ? `Hedef · <a href="${esc(target)}" target="_blank" rel="noopener noreferrer">${esc(target)}</a>` : 'Kart henüz etkinleştirilmedi.'}</p>
+      ${!card || card.active ? `<label class="prep-field">QR ve NFC’ye yazılacak adres<input readonly value="${esc(printUrl)}"></label>
+      <div class="prep-actions"><button class="button outline" data-copy>Adresi kopyala</button><button class="button primary" data-download>QR indir (SVG)</button></div>` : ''}
+      ${card ? `<p>${card.active ? (target ? 'Etkin' : 'Baskıya hazır') : 'Devre dışı'} · ${card.mode==='dynamic' ? 'Kalan değişiklik hakkı: '+(dynamicQrChangeLimit-card.changes) : card.mode==='static' ? 'Sabit hedef kilitli' : 'İlk atama bekleniyor'}</p>` : ''}
+      ${card ? `<button class="button outline" data-batch="${esc(card.batch)}">Baskı serisini indir</button>` : ''}
+      ${card?.active && card.mode!=='static' && card.changes<dynamicQrChangeLimit ? `<form data-edit>${card.target ? '' : '<label class="prep-field">İlk atamadan sonra<select name="mode"><option value="static">Sabit · Hedef kilitlenir</option><option value="dynamic">Dinamik · 3 değişiklik hakkı</option></select></label>'}${targetField}<label><input type="checkbox" required> Son adresi kontrol ettim.</label><div class="prep-actions"><button class="button outline">${target?'Hedefi güncelle':'İlk hedefi ata'}</button></div></form>` : ''}
+      ${card?.active ? `
+      <div class="prep-actions"><button class="text-link" data-disable>Kartı devre dışı bırak</button></div>` : ''}`;
+    const input = detail.querySelector('[name=target]');
+    if (input) input.value = target;
+  }
+  async function refresh() {
+    const ref = panel.querySelector('[data-find] [name=reference]').value.trim();
+    const rows = await api(endpoint+'?reference='+encodeURIComponent(ref));
+    list.innerHTML = rows.map(row=>`<button class="button outline" data-open="${esc(row.code)}">${esc(row.reference)}${row.active ? '' : ' · Kapalı'}</button>`).join('') || '<p>Kart bulunamadı.</p>';
+  }
+  let pendingBatch, busy = false;
+  async function perform(work) {
+    if (busy) return;
+    busy = true;
+    notice.textContent = '';
+    try { await work(); } catch (error) { notice.textContent = error.message; }
+    finally { busy = false; }
+  }
+  panel.addEventListener('submit',event=>{
+    event.preventDefault();
+    const form = event.target;
+    perform(async()=>{
+      if (form.matches('[data-find]')) return refresh();
+      const data = Object.fromEntries(new FormData(form));
+      if (form.matches('[data-reserve]')) {
+        const signature = JSON.stringify(data);
+        if (pendingBatch?.signature !== signature) pendingBatch = {signature,id:crypto.randomUUID()};
+        const rows = await api(endpoint,{method:'POST',data:{...data,sample:data.sample==='on',count:Number(data.count),batch:pendingBatch.id}});
+        pendingBatch = null;
+        panel.querySelector('[data-result]').innerHTML = `<p>${esc(rows[0].reference)} – ${esc(rows.at(-1).reference)}</p><button class="button outline" data-batch="${esc(rows[0].batch)}">${rows.length} kartın baskı paketini indir</button>`;
+        await refresh();
+        return;
+      }
+      const target = cardTarget(data.target);
+      if (form.matches('[data-edit]')) {
+        if (!current.target && data.mode==='static' && !confirm('Bu adres ilk atamadan sonra kilitlenecek. Onaylıyor musunuz?')) return;
+        if (current.target && target !== current.target && !confirm('Kartın hedefi değiştirilsin mi? Bir değişiklik hakkı kullanılacak.')) return;
+        render(await api(endpoint+'/'+current.code,{method:'PATCH',data:{action:'target',version:current.version,target,mode:data.mode}}));
+      } else render(null,target);
+      detail.scrollIntoView({block:'nearest'});
+    });
+  });
+  panel.addEventListener('click',event=>{
+    const button = event.target.closest('button');
+    if (!button || button.form) return;
+    perform(async()=>{
+      if (button.hasAttribute('data-open')) render(await api(endpoint+'/'+button.dataset.open));
+      if (button.hasAttribute('data-copy')) {
+        await navigator.clipboard.writeText(printUrl);
+        notice.textContent = 'Kart adresi kopyalandı.';
+      }
+      if (button.hasAttribute('data-batch')) {
+        const rows = await api(endpoint+'?batch='+encodeURIComponent(button.dataset.batch));
+        if (!rows.length) throw new Error('Baskı serisi bulunamadı.');
+        const {printBatch} = await import('./card-print.js');
+        download(await printBatch(rows),'application/zip',rows[0].reference.replaceAll('/','-')+'-seri.zip');
+      }
+      if (button.hasAttribute('data-download')) {
+        const {cardSvg} = await import('./card-print.js');
+        download(await cardSvg(printUrl),'image/svg+xml',(current?.reference.replaceAll('/','-') || 'sabit-kart')+'.svg');
+      }
+      if (button.hasAttribute('data-disable') && confirm('Basılı kartın yönlendirmesi kalıcı olarak kapatılsın mı?')) {
+        render(await api(endpoint+'/'+current.code,{method:'PATCH',data:{action:'disable',version:current.version}}));
+        await refresh();
+      }
+    });
+  });
+  await perform(refresh);
+}

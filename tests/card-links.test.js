@@ -1,0 +1,104 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {unzipSync,strFromU8} from 'fflate';
+import worker,{CardLinkRegistry,handleApi} from '../worker/index.js';
+import {printBatch,cardSvg} from '../src/card-print.js';
+import {cardTarget} from '../src/card-target.js';
+import {printedUrl} from '../src/card-series.js';
+
+function fixture() {
+  const db = new DatabaseSync(':memory:');
+  const storage = {
+    sql:{exec:(sql,...args)=>db.prepare(sql).all(...args)},
+    transactionSync(fn) {
+      db.exec('BEGIN');
+      try { const result=fn(); db.exec('COMMIT'); return result; }
+      catch (error) { db.exec('ROLLBACK'); throw error; }
+    }
+  };
+  const object = new CardLinkRegistry({storage});
+  const env = {SUPABASE_URL:'https://test.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_test',
+    ADMIN_LOGIN_EMAIL:'owner@example.invalid',APP_ORIGIN:'https://nfchane.com',
+    CARD_LINKS:{idFromName:n=>n,get:()=>({fetch:(url,init)=>object.fetch(new Request(url,init))})}};
+  const identity = async url=>Response.json(url.endsWith('/user') ? {email_confirmed_at:'2026-01-01',id:'admin'} : {id:'admin'});
+  const admin=(suffix='',method='GET',data,headers={})=>handleApi(new Request(env.APP_ORIGIN+'/api/admin/cards'+suffix,{
+    method,headers:{Origin:env.APP_ORIGIN,Cookie:'__Host-nfchane_access=test','Content-Type':'application/json',...headers},body:JSON.stringify(data)
+  }),env,identity);
+  const reserve=(data={})=>admin('','POST',{product:'ins',method:'onlyqr',count:2,batch:crypto.randomUUID(),...data});
+  const scan=(code,method='GET')=>worker.fetch(new Request(printedUrl(code),{method}),env);
+  return {reserve,admin,scan,env,db};
+}
+
+test('printed batches remain unique, recoverable, atomic and separate from samples',async()=>{
+  const {reserve,admin,scan,db}=fixture();
+  const batch=crypto.randomUUID();
+  const [a,b]=await Promise.all([reserve({batch}),reserve({batch})]);
+  assert.deepEqual([a.status,b.status].sort(),[200,201]);
+  const rows=await a.json();
+  assert.deepEqual(rows,await b.json());
+  assert.deepEqual(rows.map(r=>r.reference),['ins/onlyqr/qr1','ins/onlyqr/qr2']);
+  for (const row of rows) assert.match(row.code,/^[a-f0-9]{32}$/);
+  assert.notEqual(rows[0].code,rows[1].code);
+  assert.equal((await reserve({batch,count:3})).status,409);
+  assert.equal((await reserve({count:101})).status,400);
+  assert.equal((await (await reserve({sample:true})).json())[0].reference,'test/ins/onlyqr/qr1');
+  assert.equal((await (await reserve()).json())[0].reference,'ins/onlyqr/qr3');
+  assert.equal((await (await reserve({method:'nfcqr'})).json())[0].reference,'ins/nfcqr/qr1');
+  assert.equal((await (await admin('?reference=%2Fins%2Fonlyqr%2Fqr2')).json())[0].code,rows[1].code);
+  assert.deepEqual(await (await admin('?batch='+batch)).json(),rows);
+  const pending=await scan(rows[0].code);
+  assert.match(await pending.text(),/henüz etkinleştirilmedi/);
+  const files=unzipSync(await printBatch(rows));
+  for(const row of rows){
+    const name=row.reference.replaceAll('/','-')+'.svg';
+    assert.equal(strFromU8(files[name]),await cardSvg(printedUrl(row.code)));
+    assert.ok(strFromU8(files['kart-eslesmeleri.csv']).includes([row.reference,name,printedUrl(row.code)].join(',')));
+  }
+  db.close();
+});
+test('free assignment, dynamic allowance, concurrent changes, retries, 302 and disable',async()=>{
+  const {reserve,admin,scan,db}=fixture();
+  const [r,s]=await (await reserve()).json();
+  const target='https://example.com/';
+  const edit=(code,version,suffix,mode='dynamic')=>admin('/'+code,'PATCH',{version,target:target+suffix,mode,action:'target'});
+  let result=await edit(r.code,1,'one');
+  assert.equal((await result.json()).changes,0);
+  assert.equal((await (await edit(r.code,1,'one')).json()).changes,0);
+  const updates=await Promise.all([edit(r.code,2,'two'),edit(r.code,2,'three')]);
+  assert.deepEqual(updates.map(x=>x.status).sort(),[200,409]);
+  const saved=await (await admin('/'+r.code)).json();
+  assert.equal(saved.changes,1);
+  for(const method of ['GET','HEAD']){
+    result=await scan(r.code,method);
+    assert.equal(result.status,302);
+    assert.equal(result.headers.get('Location'),saved.target);
+    assert.equal(result.headers.get('Cache-Control'),'no-store');
+    assert.equal(await result.text(),'');
+  }
+  assert.equal((await edit(r.code,1,'one')).status,409);
+  assert.equal((await (await edit(r.code,3,'four')).json()).changes,2);
+  assert.equal((await (await edit(r.code,4,'five')).json()).changes,3);
+  assert.equal((await edit(r.code,5,'six')).status,409);
+  assert.equal((await edit(r.code,4,'five')).status,200);
+  assert.equal((await admin('/'+r.code,'PATCH',{version:5,action:'disable'})).status,200);
+  assert.equal((await scan(r.code)).status,410);
+  assert.equal((await edit(r.code,6,'new')).status,409);
+  assert.equal((await edit(s.code,1,'fixed','static')).status,200);
+  assert.equal((await edit(s.code,2,'override')).status,409);
+  assert.equal((await scan('0'.repeat(32))).status,404);
+  assert.equal((await scan(s.code,'POST')).status,405);
+  db.close();
+});
+test('public code never grants administration; only public HTTPS destinations pass',async()=>{
+  const {reserve,admin,db}=fixture();
+  const [r]=await (await reserve()).json();
+  assert.equal((await admin('/'+r.code,'GET',undefined,{Cookie:''})).status,401);
+  assert.equal((await admin('/'+r.code,'PATCH',{action:'disable'},{Origin:'https://example.com'})).status,403);
+  for(const url of ['http://example.com/','https://127.0.0.1','https://[::1]','https://foo.local','https://example.com@localhost','javascript:alert(1)','https://example.com:9000','https://nfchane.com/r/abc']){
+    assert.throws(()=>cardTarget(url));
+    assert.equal((await admin('/'+r.code,'PATCH',{action:'target',target:url,mode:'dynamic',version:1})).status,400);
+  }
+  assert.equal(cardTarget(' https://WA.me/905000000000 '),'https://wa.me/905000000000');
+  db.close();
+});

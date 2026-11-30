@@ -1,0 +1,135 @@
+import {cardProducts,cardMethods} from '../src/card-series.js';
+import {cardTarget} from '../src/card-target.js';
+import {dynamicQrChangeLimit} from '../src/card-pricing.js';
+
+const codePattern = /^[a-f0-9]{32}$/;
+const batchPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+const headers = {'Cache-Control':'no-store', 'Referrer-Policy':'no-referrer', 'X-Robots-Tag':'noindex, nofollow', 'X-Content-Type-Options':'nosniff'};
+const json = (data,status=200) => Response.json(data,{status,headers});
+const failure = (message,status) => json({error:message},status);
+const fields = 'code, reference, target, mode, changes, active, version, batch';
+const registry = env => env.CARD_LINKS.get(env.CARD_LINKS.idFromName('nfchane-physical-cards-v1'));
+
+function page(request,status,title,detail) {
+  const html = `<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · NFCHane</title><main><h1>${title}</h1><p>${detail}</p><a href="/">NFCHane ana sayfa</a></main></html>`;
+  return new Response(request.method === 'HEAD' ? null : html,{status,headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'"}});
+}
+
+export async function resolveCard(request,env) {
+  if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405,headers:{...headers,Allow:'GET, HEAD'}});
+  const code = new URL(request.url).pathname.slice(3);
+  if (codePattern.test(code)) {
+    try {
+      const result = await registry(env).fetch('https://registry/resolve/'+code);
+      if (result.status === 204) return page(request,200,'Kart henüz etkinleştirilmedi','Bu kartın hedefi atandığında aynı QR kodu tekrar okutabilirsiniz.');
+      if (result.ok) {
+        const {target} = await result.json();
+        return new Response(null,{status:302,headers:{...headers,Location:cardTarget(target)}});
+      }
+      if (result.status === 410) return page(request,410,'Kart devre dışı','Bu kartın bağlantısı kapatıldı. Kartı aldığınız işletmeyle iletişime geçebilirsiniz.');
+      if (result.status !== 404) throw new Error();
+    } catch {
+      return page(request,503,'Bağlantı geçici olarak açılamıyor','Lütfen biraz sonra kartı tekrar okutun.');
+    }
+  }
+  return page(request,404,'Kart bulunamadı','Adresi kontrol edin veya karttaki QR kodu yeniden okutun.');
+}
+
+// Only called after the existing verified administrator and same-origin checks.
+export async function manageCards(request,env,readBody) {
+  const url = new URL(request.url);
+  const path = url.pathname.slice('/api/admin/cards'.length);
+  const one = /^\/[a-f0-9]{32}$/.test(path);
+  if (path && !one) return failure('Kart bulunamadı.',404);
+  if (!(path ? ['GET','PATCH'] : ['GET','POST']).includes(request.method)) return failure('Yöntem desteklenmiyor.',405);
+  const data = request.method === 'GET' ? undefined : await readBody(request);
+  if (data !== undefined && (!data || typeof data !== 'object' || Array.isArray(data))) return failure('Kart bilgilerini kontrol edin.',400);
+  return registry(env).fetch('https://registry/cards'+path+url.search,{
+    method:request.method, ...(data ? {body:JSON.stringify(data)} : {})
+  });
+}
+
+export class CardLinkRegistry {
+  constructor(ctx) {
+    this.storage = ctx.storage;
+    this.sql = ctx.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS cards (
+      code TEXT PRIMARY KEY, reference TEXT NOT NULL UNIQUE, target TEXT NOT NULL DEFAULT '',
+      batch TEXT NOT NULL, mode TEXT NOT NULL DEFAULT 'pending',
+      changes INTEGER NOT NULL DEFAULT 0 CHECK(changes BETWEEN 0 AND 3),
+      active INTEGER NOT NULL DEFAULT 1, version INTEGER NOT NULL DEFAULT 1
+    )`);
+    this.sql.exec('CREATE INDEX IF NOT EXISTS cards_batch ON cards(batch)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS sequences (series TEXT PRIMARY KEY,last_number INTEGER NOT NULL)');
+  }
+  batch(id) {
+    return [...this.sql.exec('SELECT '+fields+' FROM cards WHERE batch=? ORDER BY rowid',id)];
+  }
+  reserve(data) {
+    const {product,method,count,batch} = data;
+    if (!Object.hasOwn(cardProducts,product) || !Object.hasOwn(cardMethods,method) ||
+        !Number.isInteger(count) || count<1 || count>100 || !batchPattern.test(batch)) return failure('Ürün, yöntem ve 1–100 arasında adet seçin.',400);
+    const series = (data.sample === true ? 'test/' : '')+product+'/'+method;
+    const existing = this.batch(batch);
+    if (existing.length) return existing.length===count && existing[0].reference.startsWith(series+'/')
+      ? json(existing) : failure('Bu baskı serisi farklı seçeneklerle kaydedilmiş.',409);
+    const {last_number:end} = [...this.sql.exec(`INSERT INTO sequences(series,last_number) VALUES(?,?)
+      ON CONFLICT(series) DO UPDATE SET last_number=last_number+excluded.last_number RETURNING last_number`,series,count)][0];
+    for (let n=end-count+1; n<=end; n++) {
+      const code = Array.from(crypto.getRandomValues(new Uint8Array(16)), b=>b.toString(16).padStart(2,'0')).join('');
+      this.sql.exec('INSERT INTO cards(code,reference,batch) VALUES(?,?,?)',code,series+'/qr'+n,batch);
+    }
+    return json(this.batch(batch),201);
+  }
+  get(code) {
+    return [...this.sql.exec('SELECT '+fields+' FROM cards WHERE code=?',code)][0];
+  }
+  async fetch(request) {
+    const url = new URL(request.url);
+    const [,group,code] = url.pathname.split('/');
+    if (group === 'resolve') {
+      const row = this.get(code);
+      if (!row || !row.active) return new Response(null,{status:row ? 410 : 404});
+      return row.target ? json({target:row.target}) : new Response(null,{status:204});
+    }
+    if (group !== 'cards') return failure('Bulunamadı.',404);
+    if (request.method === 'GET') {
+      if (code) {
+        const row = this.get(code);
+        return row ? json(row) : failure('Kart bulunamadı.',404);
+      }
+      if (url.searchParams.has('batch')) return json(this.batch(url.searchParams.get('batch')));
+      const ref = (url.searchParams.get('reference') || '').trim().toLowerCase().replace(/^\//,'');
+      return json(ref ? [...this.sql.exec('SELECT '+fields+' FROM cards WHERE reference=?',ref)]
+        : [...this.sql.exec('SELECT '+fields+' FROM cards ORDER BY rowid DESC LIMIT 50')]);
+    }
+    const data = await request.json();
+    return this.storage.transactionSync(() => !code && request.method === 'POST' ? this.reserve(data) : this.save(code,data,request.method));
+  }
+  save(code,data,method) {
+    let target;
+    if (data.action === 'target') {
+      try { target = cardTarget(data.target); } catch (error) { return failure(error.message,400); }
+    }
+    const row = this.get(code);
+    if (!row) return failure('Kart bulunamadı.',404);
+    if (method !== 'PATCH' || !['target','disable'].includes(data.action)) return failure('İşlem geçersiz.',400);
+    if (data.action === 'disable' && !row.active) return json(row);
+    if (!row.active) return failure('Bu kart devre dışı.',409);
+    if (data.action === 'target' && target === row.target) return json(row);
+    if (data.version !== row.version) return failure('Kart başka bir işlemle güncellendi. Kartı tekrar açın.',409);
+    if (data.action === 'disable') {
+      this.sql.exec('UPDATE cards SET active=0,version=version+1 WHERE code=?',code);
+    } else {
+      if (!row.target) {
+        if (!['static','dynamic'].includes(data.mode)) return failure('İlk atama için sabit veya dinamik bağlantı seçin.',400);
+        this.sql.exec('UPDATE cards SET target=?,mode=?,version=version+1 WHERE code=?',target,data.mode,code);
+        return json(this.get(code));
+      }
+      if (row.mode === 'static') return failure('Sabit kartın onaylanan hedefi kilitli.',409);
+      if (row.changes >= dynamicQrChangeLimit) return failure('Bu kartın üç değişiklik hakkı kullanıldı.',409);
+      this.sql.exec('UPDATE cards SET target=?,changes=changes+1,version=version+1 WHERE code=?',target,code);
+    }
+    return json(this.get(code));
+  }
+}

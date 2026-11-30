@@ -1,5 +1,6 @@
 import {api,esc,money,date,message} from './preparation.js';
 import {email,validateProduct,priceMinor,validateFulfilment,statuses,statusLabels} from '../worker/validation.js';
+import {showCards} from './admin-cards.js';
 import {showPaytrTest} from './admin-paytr-test.js';
 const notice=document.querySelector('#admin-message'),content=document.querySelector('#admin-content');
 let active='orders';
@@ -28,7 +29,7 @@ async function detail(id){
     await showPaytrTest(panel, o);
   }
 }
-async function view(section){active=section;document.querySelectorAll('[data-section]').forEach(button=>button.classList.toggle('active',button.dataset.section===section));await ({orders,products,customers,paytr:()=>showPaytrTest(content)}[section])();}
+async function view(section){active=section;document.querySelectorAll('[data-section]').forEach(button=>button.classList.toggle('active',button.dataset.section===section));await ({orders,products,customers,cards:()=>showCards(content),paytr:()=>showPaytrTest(content)}[section])();}
 document.querySelector('#admin-login').addEventListener('submit',async event=>{
   event.preventDefault();const button=event.currentTarget.querySelector('button');button.disabled=true;button.setAttribute('aria-busy','true');
   try{const address=email(new FormData(event.currentTarget).get('email'));const result=await api('/api/auth/start',{method:'POST',data:{email:address}});message(notice,result.message);}catch(error){message(notice,error.message,true);}finally{button.disabled=false;button.removeAttribute('aria-busy');}

@@ -2,6 +2,8 @@ import { InputError,email,text,uuid,validateOrder,validateProduct,validateFulfil
 
 import {PaytrTestAttempt,PaytrTestError,paytrTestReady,startPaytrTest,testOrderQuote,getPaytrTest,acceptPaytrTestNotification} from './paytr-test.js';
 
+import {manageCards,resolveCard} from './card-links.js';
+export {CardLinkRegistry} from './card-links.js';
 export {PaytrTestAttempt};
 
 const names={access:'__Host-nfchane_access',refresh:'__Host-nfchane_refresh',verifier:'__Host-nfchane_pkce',flow:'__Host-nfchane_flow',next:'__Host-nfchane_next'};
@@ -141,6 +143,10 @@ export async function handleApi(request,env,fetcher=fetch){
         response=json(await getPaytrTest(env,path.split('/').at(-1),user.id));
       }else throw new ApiError(405,'Bu istek yöntemi desteklenmiyor.');
     }
+    else if(path==='/api/admin/cards'||path.startsWith('/api/admin/cards/')){
+      const result = await manageCards(request,env,body);
+      response = new Response(result.body,result);
+    }
     else if(path==='/api/admin/products'&&request.method==='GET')response=json(await rpc(env,token,'admin_products',{},fetcher));
     else if(/^\/api\/admin\/products\/[a-z]+$/.test(path)&&request.method==='PATCH')response=json(await rpc(env,token,'admin_update_product',{_id:path.split('/').at(-1),_data:validateProduct(await body(request))},fetcher));
     else if(path==='/api/admin/orders'&&request.method==='GET'){
@@ -196,6 +202,7 @@ export default {
       }
     }
 
+    if (url.pathname.startsWith('/r/')) return resolveCard(request,env);
     const asset = await env.ASSETS.fetch(request);
     if (url.origin === env.APP_ORIGIN && url.pathname === '/yonetim/' && asset.ok) {
       const headers = new Headers(asset.headers);
