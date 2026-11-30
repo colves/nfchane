@@ -12,4 +12,4 @@ for (const asset of [googleCardAsset,instagramCardAsset,whatsappCardAsset,listin
   for (const width of [160,320,640,960]) await access(new URL(`../public/${original.replace('.webp',`-w${width}.webp`)}`,import.meta.url));
 }
 // Preview artwork only. QR generation never blocks the browser's initial rendering.
-await writeFile(new URL('../public/images/preview-qr.svg',import.meta.url),await QRCode.toString('https://example.org',{type:'svg',margin:1,width:100,color:{dark:'#18221d',light:'#ffffff'}}));
+await writeFile(new URL('../public/images/preview-qr.svg',import.meta.url),await QRCode.toString('https://nfchane.com/',{type:'svg',margin:4,width:100,color:{dark:'#18221d',light:'#ffffff'}}));

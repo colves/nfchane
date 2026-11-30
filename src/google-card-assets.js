@@ -6,7 +6,7 @@ const methodNames = { hybrid: 'QR ve NFC', nfc: 'yalnız NFC', qr: 'yalnız QR' 
 export function googleCardAsset(connection = 'hybrid', material = 'clear', base = './') {
   if (!methods[connection] || !materials[material]) throw new Error('Geçersiz kart görseli seçimi');
   const revision = 'v3';
-  return `${base}images/google/google-yorum-${materials[material]}-${methods[connection]}-${revision}.webp`;
+  return `${base}images/google/google-yorum-${materials[material]}-${methods[connection]}-${revision}${connection === 'nfc' ? '' : '-urun'}.webp`;
 }
 
 export function googleCardImage(connection = 'hybrid', material = 'clear', base = './', options = {}) {

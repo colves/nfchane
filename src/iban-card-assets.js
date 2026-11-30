@@ -4,7 +4,7 @@ const names = { hybrid: 'QR ve NFC', nfc: 'yalnız NFC', qr: 'yalnız QR' };
 
 export function ibanCardAsset(connection = 'hybrid', material = 'clear', base = './') {
   if (!methods[connection] || material !== 'clear') throw new Error('Geçersiz kart görseli seçimi');
-  return `${base}images/iban/iban-seffaf-${methods[connection]}-v2.webp`;
+  return `${base}images/iban/iban-seffaf-${methods[connection]}-v2${connection === 'nfc' ? '' : '-urun'}.webp`;
 }
 
 export function ibanCardImage(connection = 'hybrid', material = 'clear', base = './', options = {}) {
