@@ -183,9 +183,10 @@ export class CardLinkRegistry {
   }
   save(code,data,method) {
     const correction = data.action === 'correct-static-target';
+    const reset = data.action === 'reset-target';
     const updatesTarget = data.action === 'target' || correction;
-    if (method !== 'PATCH' || (!updatesTarget && data.action !== 'disable')) return failure('İşlem geçersiz.',400);
-    let target;
+    if (method !== 'PATCH' || (!updatesTarget && !reset && data.action !== 'disable')) return failure('İşlem geçersiz.',400);
+    let target = '';
     if (updatesTarget) {
       try { target = cardTarget(data.target); } catch (error) { return failure(error.message,400); }
     }
@@ -194,10 +195,12 @@ export class CardLinkRegistry {
     if (data.action === 'disable' && !row.active) return this.detail(row);
     if (!row.active) return failure('Bu kart devre dışı.',409);
     if (correction && (row.mode !== 'static' || !row.target)) return failure('Bu işlem, hedefi kilitli sabit kartlarda kullanılabilir.',409);
-    if (updatesTarget && target === row.target) return this.detail(row);
+    if ((updatesTarget || reset) && target === row.target) return this.detail(row);
     if (data.version !== row.version) return failure('Kart başka bir işlemle güncellendi. Kartı tekrar açın.',409);
     if (data.action === 'disable') {
       this.sql.exec('UPDATE cards SET active=0,version=version+1 WHERE code=?',code);
+    } else if (reset) {
+      this.sql.exec("UPDATE cards SET target='',mode='pending',version=version+1 WHERE code=?",code);
     } else if (correction) {
       this.sql.exec('UPDATE cards SET target=?,version=version+1 WHERE code=?',target,code);
     } else if (!row.target) {
@@ -209,7 +212,7 @@ export class CardLinkRegistry {
       if (row.changes >= dynamicQrChangeLimit) return failure('Bu kartın üç değişiklik hakkı kullanıldı.',409);
       this.sql.exec('UPDATE cards SET target=?,changes=changes+1,version=version+1 WHERE code=?',target,code);
     }
-    if (updatesTarget) {
+    if (updatesTarget || reset) {
       this.sql.exec(`INSERT INTO card_target_history(code, version, previous_target, target, changed_at, admin_correction)
         VALUES(?,?,?,?,?,?)`,code,row.version+1,row.target || null,target,new Date().toISOString(),Number(correction));
     }

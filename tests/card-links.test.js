@@ -294,3 +294,56 @@ test('the retired Google QR-only cleanup deletes only the three specified closed
   assert.ok(db.prepare('SELECT 1 FROM cards WHERE code=?').get(codes[2]));
   db.close();
 });
+
+test('administrator reset returns the same QR to the card number screen',async()=>{
+  const {reserve,admin,scan,db}=fixture();
+  const [card,other]=await (await reserve({product:'google'})).json();
+  const path='/'+card.code;
+  const target='https://example.com/workshop';
+  const assign=(version,destination)=>admin(path,'PATCH',{action:'target',mode:'static',version,target:destination});
+  const reset={action:'reset-target',version:2};
+  assert.equal((await assign(1,target)).status,200);
+  assert.equal((await scan(card.code)).headers.get('Location'),target);
+  assert.equal((await admin(path,'PATCH',reset,{Cookie:''})).status,401);
+  assert.equal((await admin(path,'PATCH',reset,{Origin:'https://example.com'})).status,403);
+  assert.equal((await admin(path,'PATCH',{...reset,version:1})).status,409);
+  const result=await admin(path,'PATCH',reset);
+  assert.equal(result.status,200);
+  const cleared=await result.json();
+  assert.equal(cleared.code,card.code);
+  assert.equal(cleared.mode,'pending');
+  assert.equal(cleared.active,1);
+  assert.equal(cleared.target,'');
+  assert.equal(cleared.targetHistory[0].previousTarget,target);
+  assert.equal(cleared.targetHistory[0].target,'');
+  assert.equal(cleared.targetHistory.length,2);
+  assert.deepEqual(await (await admin(path,'PATCH',reset)).json(),cleared);
+  const pending=await scan(card.code);
+  assert.equal(pending.status,200);
+  assert.equal(pending.headers.get('Location'),null);
+  assert.equal(pending.headers.get('Cache-Control'),'no-store');
+  assert.match(await pending.text(),/<h1>Kart No\. 01<\/h1>/);
+  assert.match(await (await scan(other.code)).text(),/<h1>Kart No\. 02<\/h1>/);
+  assert.equal((await assign(3,'https://example.com/reviews')).status,200);
+  assert.equal((await admin(path,'PATCH',reset)).status,409);
+  assert.equal((await scan(card.code)).headers.get('Location'),'https://example.com/reviews');
+  assert.equal((await admin(path,'PATCH',{action:'disable',version:4})).status,200);
+  assert.equal((await admin(path,'PATCH',{...reset,version:5})).status,409);
+  db.close();
+});
+
+test('reset preserves used dynamic change credits and replacement does not consume one',async()=>{
+  const {reserve,admin,db}=fixture();
+  const [card]=await (await reserve()).json();
+  const path='/'+card.code;
+  const assign=version=>admin(path,'PATCH',{action:'target',mode:'dynamic',version,target:'https://example.com/'+version});
+  for (const version of [1,2,3,4]) assert.equal((await assign(version)).status,200);
+  const cleared=await (await admin(path,'PATCH',{action:'reset-target',version:5})).json();
+  assert.equal(cleared.changes,3);
+  assert.equal(cleared.mode,'pending');
+  const response=await assign(6);
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).changes,3);
+  assert.equal((await assign(7)).status,409);
+  db.close();
+});
