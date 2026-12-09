@@ -12,10 +12,10 @@ const historyDate = new Intl.DateTimeFormat('tr-TR', {
 
 function renderTargetHistory(card) {
   const history = card.targetHistory ?? [];
-  const recordedChanges = history.filter(entry => entry.previousTarget).length;
+  const recordedChanges = history.filter(entry => entry.previousTarget && !entry.adminCorrection).length;
   const missingChanges = card.changes - recordedChanges;
-  const entries = history.map(({previousTarget,target,changedAt})=>`
-    <li><strong>${previousTarget ? 'Hedef değişikliği' : 'İlk hedef ataması'}</strong> · <time datetime="${esc(changedAt)}">${esc(historyDate.format(new Date(changedAt)))}</time>
+  const entries = history.map(({previousTarget,target,changedAt,adminCorrection})=>`
+    <li><strong>${adminCorrection ? 'Yönetici düzeltmesi' : previousTarget ? 'Hedef değişikliği' : 'İlk hedef ataması'}</strong> · <time datetime="${esc(changedAt)}">${esc(historyDate.format(new Date(changedAt)))}</time>
       ${previousTarget ? `<p>Önceki adres · ${esc(previousTarget)}</p>` : ''}
       <p>Yeni adres · ${esc(target)}</p>
     </li>`).join('');
@@ -53,15 +53,25 @@ export async function showCards(container) {
     current = card;
     printUrl = card ? printedUrl(card.code) : staticUrl;
     const target = card ? card.target : staticUrl;
+    const fixed = card?.mode === 'static';
+    const corrections = card?.targetHistory?.filter(entry => entry.adminCorrection).length ?? 0;
     detail.hidden = false;
     detail.innerHTML = `<h2>${card ? esc(card.reference) : 'Sabit kart'}</h2>
-      <p class="prep-small">${target ? `Hedef · <a href="${esc(target)}" target="_blank" rel="noopener noreferrer">${esc(target)}</a>` : 'Kart henüz etkinleştirilmedi.'}</p>
+      <p>${target ? `<strong>${fixed ? 'Kilitli hedef adresi' : 'Hedef adresi'}</strong><br><a href="${esc(target)}" target="_blank" rel="noopener noreferrer">${esc(target)}</a>` : 'Kart henüz etkinleştirilmedi.'}</p>
       ${!card || card.active ? `<label class="prep-field">QR ve NFC’ye yazılacak adres<input readonly value="${esc(printUrl)}"></label>
       <div class="prep-actions"><button class="button outline" data-copy>Adresi kopyala</button><button class="button primary" data-download>QR indir (SVG)</button></div>` : ''}
       ${card ? `<p>${card.active ? (target ? 'Etkin' : 'Baskıya hazır') : 'Devre dışı'} · ${card.mode==='dynamic-basic' ? 'Dinamik QR (paketsiz)' : card.mode==='dynamic' ? 'Dinamik QR (paketli)' : card.mode==='static' ? 'Sabit hedef kilitli' : 'İlk atama bekleniyor'}</p>
-      <p><strong>${card.changes} hedef değişikliği</strong>${card.mode==='dynamic' ? ` · ${dynamicQrChangeLimit-card.changes} hak kaldı` : ''}</p>` : ''}
+      <p><strong>${card.changes + corrections} hedef değişikliği</strong>${card.mode==='dynamic' ? ` · ${dynamicQrChangeLimit-card.changes} hak kaldı` : ''}</p>` : ''}
       ${card?.active ? `<button class="button outline" data-batch="${esc(card.batch)}">Baskı serisini indir</button>` : ''}
       ${card?.active && !['static','dynamic-basic'].includes(card.mode) && card.changes<dynamicQrChangeLimit ? `<form data-edit>${card.target ? '' : '<label class="prep-field">İlk atamadan sonra<select name="mode"><option value="static">Sabit · Hedef kilitlenir</option><option value="dynamic-basic">Dinamik QR · Paketsiz</option><option value="dynamic">Dinamik QR · 3 değişiklik hakkı</option></select></label>'}${targetField}<label><input type="checkbox" required> Son adresi kontrol ettim.</label><div class="prep-actions"><button class="button outline">${target?'Hedefi güncelle':'İlk hedefi ata'}</button></div></form>` : ''}
+      ${card?.active && fixed ? `<details class="prep-actions">
+        <summary>Yönetici olarak hedefi düzelt</summary>
+        <form data-edit data-correction>
+          ${targetField}
+          <p class="prep-small">Aynı QR yeni adrese yönlenir. Düzeltme kartın geçmişine kaydedilir.</p>
+          <div class="prep-actions"><button class="button outline">Düzeltmeyi kaydet</button></div>
+        </form>
+      </details>` : ''}
       ${card?.active ? `
       <div class="prep-actions"><button class="text-link" data-disable>Kartı devre dışı bırak</button></div>` : ''}
       ${card ? renderTargetHistory(card) : ''}`;
@@ -109,9 +119,14 @@ export async function showCards(container) {
       }
       const target = cardTarget(data.target);
       if (form.matches('[data-edit]')) {
+        const correction = form.hasAttribute('data-correction');
         if (!current.target && data.mode!=='dynamic' && !confirm('Bu adres ilk atamadan sonra kilitlenecek. Onaylıyor musunuz?')) return;
-        if (current.target && target !== current.target && !confirm('Kartın hedefi değiştirilsin mi? Bir değişiklik hakkı kullanılacak.')) return;
-        render(await api(endpoint+'/'+current.code,{method:'PATCH',data:{action:'target',version:current.version,target,mode:data.mode}}));
+        if (current.target && target !== current.target && !confirm(correction
+          ? 'Kilitli hedef adresi yönetici olarak değiştirilsin mi?'
+          : 'Kartın hedefi değiştirilsin mi? Bir değişiklik hakkı kullanılacak.')) return;
+        const action = correction ? 'correct-static-target' : 'target';
+        render(await api(endpoint+'/'+current.code,{method:'PATCH',data:{action,version:current.version,target,mode:data.mode}}));
+        if (correction) notice.textContent = 'Kilitli hedef adresi kaydedildi.';
       } else render(null,target);
       detail.scrollIntoView({block:'nearest'});
     });

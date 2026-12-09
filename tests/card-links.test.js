@@ -7,8 +7,7 @@ import {printBatch,cardSvg} from '../src/card-print.js';
 import {cardTarget} from '../src/card-target.js';
 import {printedUrl} from '../src/card-series.js';
 
-function fixture(adminRecord = {id:'admin',role:'owner'}) {
-  const db = new DatabaseSync(':memory:');
+function fixture(adminRecord = {id:'admin',role:'owner'}, db = new DatabaseSync(':memory:')) {
   const storage = {
     sql:{exec:(sql,...args)=>db.prepare(sql).all(...args)},
     transactionSync(fn) {
@@ -214,5 +213,60 @@ test('older cards keep their existing change count when history tracking starts'
   assert.equal(saved.changes,3);
   assert.equal(saved.targetHistory.length,1);
   assert.equal(saved.targetHistory[0].previousTarget,original);
+  db.close();
+});
+
+test('only the administrator can correct an active fixed card without changing its printed URL',async()=>{
+  const {reserve,admin,scan,db}=fixture();
+  const [card,other]=await (await reserve({product:'google'})).json();
+  const path='/'+card.code;
+  const fixed='https://example.com/workshop';
+  const corrected='https://example.com/reviews';
+  const action={action:'correct-static-target',version:2,target:corrected};
+  const assign=(code,mode)=>admin('/'+code,'PATCH',{action:'target',mode,version:1,target:fixed});
+  assert.equal((await admin(path,'PATCH',{...action,version:1})).status,409);
+  assert.equal((await assign(card.code,'static')).status,200);
+  assert.equal((await assign(other.code,'dynamic')).status,200);
+  assert.equal((await admin(path,'PATCH',action,{Cookie:''})).status,401);
+  assert.equal((await admin(path,'PATCH',action,{Origin:'https://example.com'})).status,403);
+  assert.equal((await admin('/'+other.code,'PATCH',action)).status,409);
+  assert.equal((await admin(path,'PATCH',{...action,target:'http://example.com/'})).status,400);
+  assert.equal((await admin(path,'PATCH',{...action,action:'target'})).status,409);
+  assert.equal((await admin(path,'PATCH',{...action,version:1})).status,409);
+  const result=await admin(path,'PATCH',action);
+  assert.equal(result.status,200);
+  const saved=await result.json();
+  assert.equal(saved.mode,'static');
+  assert.equal(saved.changes,0);
+  assert.equal(saved.version,3);
+  assert.deepEqual(saved.targetHistory.map(({adminCorrection})=>adminCorrection),[1,0]);
+  assert.equal(saved.targetHistory[0].previousTarget,fixed);
+  assert.equal((await scan(card.code)).headers.get('Location'),corrected);
+  assert.equal((await scan(other.code)).headers.get('Location'),fixed);
+  const retry=await (await admin(path,'PATCH',action)).json();
+  assert.deepEqual(retry,saved);
+  assert.equal((await admin(path,'PATCH',{action:'disable',version:3})).status,200);
+  assert.equal((await admin(path,'PATCH',{...action,target:fixed,version:4})).status,409);
+  db.close();
+});
+
+test('existing card history is retained when enabling administrator corrections',async()=>{
+  const db=new DatabaseSync(':memory:');
+  db.exec(`CREATE TABLE card_target_history (
+    code TEXT NOT NULL, version INTEGER NOT NULL, previous_target TEXT,
+    target TEXT NOT NULL, changed_at TEXT NOT NULL, PRIMARY KEY(code,version)
+  )`);
+  const code='a'.repeat(32);
+  const fixed='https://example.com/workshop';
+  db.prepare('INSERT INTO card_target_history VALUES(?,?,?,?,?)').run(code,2,null,fixed,'2026-12-10T00:00:00.000Z');
+  const {admin}=fixture(undefined,db);
+  db.prepare("INSERT INTO cards(code,reference,target,batch,mode,version) VALUES(?,?,?,?, 'static',2)")
+    .run(code,'google/nfcqr/qr1',fixed,crypto.randomUUID());
+  const existing=await (await admin('/'+code)).json();
+  assert.equal(existing.targetHistory[0].target,fixed);
+  assert.equal(existing.targetHistory[0].adminCorrection,0);
+  const response=await admin('/'+code,'PATCH',{action:'correct-static-target',version:2,target:'https://example.com/new'});
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).targetHistory.length,2);
   db.close();
 });

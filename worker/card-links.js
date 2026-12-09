@@ -73,9 +73,13 @@ export class CardLinkRegistry {
     this.sql.exec('CREATE TABLE IF NOT EXISTS sequences (series TEXT PRIMARY KEY,last_number INTEGER NOT NULL)');
     this.sql.exec(`CREATE TABLE IF NOT EXISTS card_target_history (
       code TEXT NOT NULL, version INTEGER NOT NULL, previous_target TEXT,
-      target TEXT NOT NULL, changed_at TEXT NOT NULL,
+      target TEXT NOT NULL, changed_at TEXT NOT NULL, admin_correction INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (code, version)
     )`);
+    const historyColumns = [...this.sql.exec('PRAGMA table_info(card_target_history)')];
+    if (!historyColumns.some(column => column.name === 'admin_correction')) {
+      this.sql.exec('ALTER TABLE card_target_history ADD COLUMN admin_correction INTEGER NOT NULL DEFAULT 0');
+    }
   }
   batch(id) {
     return [...this.sql.exec('SELECT '+fields+' FROM cards WHERE batch=? ORDER BY rowid',id)];
@@ -136,7 +140,8 @@ export class CardLinkRegistry {
   }
   detail(row) {
     const targetHistory = [...this.sql.exec(`SELECT previous_target AS previousTarget, target,
-      changed_at AS changedAt FROM card_target_history WHERE code=? ORDER BY version DESC`,row.code)];
+      changed_at AS changedAt, admin_correction AS adminCorrection
+      FROM card_target_history WHERE code=? ORDER BY version DESC`,row.code)];
     return json({...row,targetHistory});
   }
   async fetch(request) {
@@ -163,19 +168,24 @@ export class CardLinkRegistry {
     return this.storage.transactionSync(() => !code && request.method === 'POST' ? this.reserve(data) : this.save(code,data,request.method));
   }
   save(code,data,method) {
+    const correction = data.action === 'correct-static-target';
+    const updatesTarget = data.action === 'target' || correction;
+    if (method !== 'PATCH' || (!updatesTarget && data.action !== 'disable')) return failure('İşlem geçersiz.',400);
     let target;
-    if (data.action === 'target') {
+    if (updatesTarget) {
       try { target = cardTarget(data.target); } catch (error) { return failure(error.message,400); }
     }
     const row = this.get(code);
     if (!row) return failure('Kart bulunamadı.',404);
-    if (method !== 'PATCH' || !['target','disable'].includes(data.action)) return failure('İşlem geçersiz.',400);
     if (data.action === 'disable' && !row.active) return this.detail(row);
     if (!row.active) return failure('Bu kart devre dışı.',409);
-    if (data.action === 'target' && target === row.target) return this.detail(row);
+    if (correction && (row.mode !== 'static' || !row.target)) return failure('Bu işlem, hedefi kilitli sabit kartlarda kullanılabilir.',409);
+    if (updatesTarget && target === row.target) return this.detail(row);
     if (data.version !== row.version) return failure('Kart başka bir işlemle güncellendi. Kartı tekrar açın.',409);
     if (data.action === 'disable') {
       this.sql.exec('UPDATE cards SET active=0,version=version+1 WHERE code=?',code);
+    } else if (correction) {
+      this.sql.exec('UPDATE cards SET target=?,version=version+1 WHERE code=?',target,code);
     } else if (!row.target) {
       if (!['static','dynamic-basic','dynamic'].includes(data.mode)) return failure('İlk atama için sabit veya dinamik bağlantı seçin.',400);
       this.sql.exec('UPDATE cards SET target=?,mode=?,version=version+1 WHERE code=?',target,data.mode,code);
@@ -185,9 +195,9 @@ export class CardLinkRegistry {
       if (row.changes >= dynamicQrChangeLimit) return failure('Bu kartın üç değişiklik hakkı kullanıldı.',409);
       this.sql.exec('UPDATE cards SET target=?,changes=changes+1,version=version+1 WHERE code=?',target,code);
     }
-    if (data.action === 'target') {
-      this.sql.exec(`INSERT INTO card_target_history(code, version, previous_target, target, changed_at)
-        VALUES(?,?,?,?,?)`,code,row.version+1,row.target || null,target,new Date().toISOString());
+    if (updatesTarget) {
+      this.sql.exec(`INSERT INTO card_target_history(code, version, previous_target, target, changed_at, admin_correction)
+        VALUES(?,?,?,?,?,?)`,code,row.version+1,row.target || null,target,new Date().toISOString(),Number(correction));
     }
     return this.detail(this.get(code));
   }
