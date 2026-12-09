@@ -71,6 +71,11 @@ export class CardLinkRegistry {
     )`);
     this.sql.exec('CREATE INDEX IF NOT EXISTS cards_batch ON cards(batch)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS sequences (series TEXT PRIMARY KEY,last_number INTEGER NOT NULL)');
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS card_target_history (
+      code TEXT NOT NULL, version INTEGER NOT NULL, previous_target TEXT,
+      target TEXT NOT NULL, changed_at TEXT NOT NULL,
+      PRIMARY KEY (code, version)
+    )`);
   }
   batch(id) {
     return [...this.sql.exec('SELECT '+fields+' FROM cards WHERE batch=? ORDER BY rowid',id)];
@@ -129,6 +134,11 @@ export class CardLinkRegistry {
   get(code) {
     return [...this.sql.exec('SELECT '+fields+' FROM cards WHERE code=?',code)][0];
   }
+  detail(row) {
+    const targetHistory = [...this.sql.exec(`SELECT previous_target AS previousTarget, target,
+      changed_at AS changedAt FROM card_target_history WHERE code=? ORDER BY version DESC`,row.code)];
+    return json({...row,targetHistory});
+  }
   async fetch(request) {
     const url = new URL(request.url);
     const [,group,code] = url.pathname.split('/');
@@ -144,7 +154,7 @@ export class CardLinkRegistry {
     if (request.method === 'GET') {
       if (code) {
         const row = this.get(code);
-        return row ? json(row) : failure('Kart bulunamadı.',404);
+        return row ? this.detail(row) : failure('Kart bulunamadı.',404);
       }
       if (url.searchParams.has('batch')) return json(this.batch(url.searchParams.get('batch')));
       return this.search(url.searchParams.get('reference') || '',url.searchParams.get('before'),url.searchParams.get('paged') === '1');
@@ -160,23 +170,25 @@ export class CardLinkRegistry {
     const row = this.get(code);
     if (!row) return failure('Kart bulunamadı.',404);
     if (method !== 'PATCH' || !['target','disable'].includes(data.action)) return failure('İşlem geçersiz.',400);
-    if (data.action === 'disable' && !row.active) return json(row);
+    if (data.action === 'disable' && !row.active) return this.detail(row);
     if (!row.active) return failure('Bu kart devre dışı.',409);
-    if (data.action === 'target' && target === row.target) return json(row);
+    if (data.action === 'target' && target === row.target) return this.detail(row);
     if (data.version !== row.version) return failure('Kart başka bir işlemle güncellendi. Kartı tekrar açın.',409);
     if (data.action === 'disable') {
       this.sql.exec('UPDATE cards SET active=0,version=version+1 WHERE code=?',code);
+    } else if (!row.target) {
+      if (!['static','dynamic-basic','dynamic'].includes(data.mode)) return failure('İlk atama için sabit veya dinamik bağlantı seçin.',400);
+      this.sql.exec('UPDATE cards SET target=?,mode=?,version=version+1 WHERE code=?',target,data.mode,code);
     } else {
-      if (!row.target) {
-        if (!['static','dynamic-basic','dynamic'].includes(data.mode)) return failure('İlk atama için sabit veya dinamik bağlantı seçin.',400);
-        this.sql.exec('UPDATE cards SET target=?,mode=?,version=version+1 WHERE code=?',target,data.mode,code);
-        return json(this.get(code));
-      }
       if (row.mode === 'dynamic-basic') return failure('Bu kartta değişiklik paketi yok.',409);
       if (row.mode === 'static') return failure('Sabit kartın onaylanan hedefi kilitli.',409);
       if (row.changes >= dynamicQrChangeLimit) return failure('Bu kartın üç değişiklik hakkı kullanıldı.',409);
       this.sql.exec('UPDATE cards SET target=?,changes=changes+1,version=version+1 WHERE code=?',target,code);
     }
-    return json(this.get(code));
+    if (data.action === 'target') {
+      this.sql.exec(`INSERT INTO card_target_history(code, version, previous_target, target, changed_at)
+        VALUES(?,?,?,?,?)`,code,row.version+1,row.target || null,target,new Date().toISOString());
+    }
+    return this.detail(this.get(code));
   }
 }

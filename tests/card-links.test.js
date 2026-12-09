@@ -174,3 +174,45 @@ test('dynamic QR without a pack allows assignment but no changes',async()=>{
   assert.equal((await assign(2)).status,409);
   db.close();
 });
+
+test('card detail records target history without counting first assignment or retries',async()=>{
+  const {reserve,admin,scan,db}=fixture();
+  const [card,other]=await (await reserve()).json();
+  const detail=async code=> (await admin('/'+code)).json();
+  const set=(version,target)=>admin('/'+card.code,'PATCH',{action:'target',mode:'dynamic',version,target});
+  const first='https://example.com/first';
+  const next='https://example.com/next';
+  assert.deepEqual((await detail(card.code)).targetHistory,[]);
+  assert.equal((await set(1,first)).status,200);
+  const changed=await (await set(2,next)).json();
+  assert.equal(changed.changes,1);
+  assert.equal((await set(2,next)).status,200);
+  assert.equal((await set(2,first)).status,409);
+  const {targetHistory}=await detail(card.code);
+  assert.deepEqual(targetHistory,changed.targetHistory);
+  assert.deepEqual(targetHistory.map(({previousTarget,target})=>[previousTarget,target]),[[first,next],[null,first]]);
+  assert.ok(targetHistory.every(({changedAt})=>Number.isFinite(Date.parse(changedAt))));
+  assert.deepEqual((await detail(other.code)).targetHistory,[]);
+  assert.equal(Object.hasOwn((await (await admin()).json())[0],'targetHistory'),false);
+  assert.equal((await scan(card.code)).headers.get('Location'),next);
+  assert.equal((await admin('/'+card.code,'PATCH',{action:'disable',version:3})).status,200);
+  assert.deepEqual((await detail(card.code)).targetHistory,targetHistory);
+  db.close();
+});
+
+test('older cards keep their existing change count when history tracking starts',async()=>{
+  const {reserve,admin,db}=fixture();
+  const [card]=await (await reserve()).json();
+  const original='https://example.com/current';
+  db.prepare("UPDATE cards SET changes=2, version=4, mode='dynamic', target=? WHERE code=?").run(original,card.code);
+  const older=await (await admin('/'+card.code)).json();
+  assert.equal(older.changes,2);
+  assert.deepEqual(older.targetHistory,[]);
+  const response=await admin('/'+card.code,'PATCH',{action:'target',version:4,target:'https://example.com/updated'});
+  assert.equal(response.status,200);
+  const saved=await response.json();
+  assert.equal(saved.changes,3);
+  assert.equal(saved.targetHistory.length,1);
+  assert.equal(saved.targetHistory[0].previousTarget,original);
+  db.close();
+});
