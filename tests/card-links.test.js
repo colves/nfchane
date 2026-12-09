@@ -25,7 +25,7 @@ function fixture(adminRecord = {id:'admin',role:'owner'}) {
   const admin=(suffix='',method='GET',data,headers={})=>handleApi(new Request(env.APP_ORIGIN+'/api/admin/cards'+suffix,{
     method,headers:{Origin:env.APP_ORIGIN,Cookie:'__Host-nfchane_access=test','Content-Type':'application/json',...headers},body:JSON.stringify(data)
   }),env,identity);
-  const reserve=(data={})=>admin('','POST',{product:'ins',method:'onlyqr',count:2,batch:crypto.randomUUID(),...data});
+  const reserve=(data={})=>admin('','POST',{product:'ins',method:'nfcqr',count:2,batch:crypto.randomUUID(),...data});
   const scan=(code,method='GET')=>worker.fetch(new Request(printedUrl(code),{method}),env);
   return {reserve,admin,scan,env,db};
 }
@@ -37,15 +37,17 @@ test('printed batches remain unique, recoverable, atomic and separate from sampl
   assert.deepEqual([a.status,b.status].sort(),[200,201]);
   const rows=await a.json();
   assert.deepEqual(rows,await b.json());
-  assert.deepEqual(rows.map(r=>r.reference),['ins/onlyqr/qr1','ins/onlyqr/qr2']);
+  assert.deepEqual(rows.map(r=>r.reference),['ins/nfcqr/qr1','ins/nfcqr/qr2']);
   for (const row of rows) assert.match(row.code,/^[a-f0-9]{32}$/);
   assert.notEqual(rows[0].code,rows[1].code);
   assert.equal((await reserve({batch,count:3})).status,409);
+  assert.equal((await reserve({method:'onlyqr'})).status,400);
+  assert.equal((await reserve({product:'menu'})).status,400);
   assert.equal((await reserve({count:101})).status,400);
-  assert.equal((await (await reserve({sample:true})).json())[0].reference,'test/ins/onlyqr/qr1');
-  assert.equal((await (await reserve()).json())[0].reference,'ins/onlyqr/qr3');
-  assert.equal((await (await reserve({method:'nfcqr'})).json())[0].reference,'ins/nfcqr/qr1');
-  assert.equal((await (await admin('?reference=%2Fins%2Fonlyqr%2Fqr2')).json())[0].code,rows[1].code);
+  assert.equal((await (await reserve({sample:true})).json())[0].reference,'test/ins/nfcqr/qr1');
+  assert.equal((await (await reserve()).json())[0].reference,'ins/nfcqr/qr3');
+  assert.equal((await (await reserve({product:'web'})).json())[0].reference,'web/nfcqr/qr1');
+  assert.equal((await (await admin('?reference=%2Fins%2Fnfcqr%2Fqr2')).json())[0].code,rows[1].code);
   assert.deepEqual(await (await admin('?batch='+batch)).json(),rows);
   const pending=await scan(rows[0].code);
   assert.match(await pending.text(),/henüz etkinleştirilmedi/);
@@ -153,8 +155,17 @@ test('product and partial reference searches include every matching series acros
   assert.equal(second.next,null);
   assert.equal((await search('Yorum NFC')).items[0].active,0);
   assert.equal((await search('Instagram')).items.length,1);
-  assert.equal((await search('/google/onlyqr/qr1')).items.length,1);
-  assert.ok((await search('onlyqr/qr5')).items.length>1);
+  assert.equal((await search('/google/nfcqr/qr1')).items.length,1);
+  assert.ok((await search('nfcqr/qr5')).items.length>1);
   assert.equal((await search('%')).items.length,0);
+  db.close();
+});
+
+test('dynamic QR without a pack allows assignment but no changes',async()=>{
+  const {reserve,admin,db}=fixture();
+  const [r]=await (await reserve()).json();
+  const assign=version=>admin('/'+r.code,'PATCH',{action:'target',version,mode:version===1?'dynamic-basic':'dynamic',target:'https://example.com/'+version});
+  assert.equal((await assign(1)).status,200);
+  assert.equal((await assign(2)).status,409);
   db.close();
 });

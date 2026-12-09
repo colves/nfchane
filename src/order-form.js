@@ -1,6 +1,8 @@
+import {bindTargets} from './order-targets.js';
+import './order-targets.css';
 import {provinces} from '../worker/provinces.js';
 import {api,esc,message} from './preparation.js';
-import {cardUnitMinor,cardSubtotalMinor,formatCardPrice,shippingPreview} from './card-pricing.js';
+import {cardUnitMinor,cardSubtotalMinor,formatCardPrice,shippingPreview,freeShippingMinor} from './card-pricing.js';
 import {products,restoreCart,connectionLabels,linkLabels,menuLabels,contactUrl,sizeLabels} from './shop.js';
 import {renderCardMedia} from './product-media.js';
 import {validateOrder} from '../worker/validation.js';
@@ -17,9 +19,18 @@ if (cart.length) document.querySelector('#order-items').innerHTML=cart.map((item
   const linkLabel=item.connection==='qr'?'QR kodunun açacağı bağlantı':item.connection==='nfc'?'NFC etiketinin açacağı bağlantı':'QR ve NFC’nin açacağı bağlantı';
   return `<section class="prep-item" data-item-index="${index}"><div class="prep-item-top">${renderCardMedia(p,{base:'../',connection:item.connection,material:item.material,placement:'cart'})}<div><h3>${esc(p.name)} · ${item.quantity} adet</h3><p>${esc(sizeLabels[item.size])} · ${connectionLabels[item.connection]} · ${linkLabels[item.linkType]}${item.menuType?' · '+menuLabels[item.menuType]:''}</p></div></div><div class="prep-fields"><label class="prep-field full">İşletme adı<input name="businessName-${index}" required maxlength="150"></label>${isIban?`<label class="prep-field full">Hesap sahibi adı / unvanı<input name="accountHolder-${index}" required maxlength="150"></label><label class="prep-field full">IBAN<input name="iban-${index}" required maxlength="40" spellcheck="false" autocomplete="off" placeholder="TR…"><small>Yalnız kartta gösterilecek hesap bilgisi. Bu form para transferi yapmaz.</small></label>`:`<label class="prep-field full">${design?'Varsa mevcut menü bağlantısı':pdf?'PDF dosyası bağlantısı':linkLabel}<input name="targetUrl-${index}" type="url" ${design?'':'required'} maxlength="2048" placeholder="https://…"><small>${pdf?'Dosya yükleme henüz açık değil; erişilebilir PDF bağlantısını yazın.':design?'İsteğe bağlı. Tasarım beklentinizi aşağıda açıklayın.':item.connection==='hybrid'?'QR ve NFC için aynı başlangıç hedefi kullanılır.':'Kartın açmasını istediğiniz tam bağlantıyı yazın.'}</small></label>`}${lockPreference}${dynamicHint}<label class="prep-field full">${design?'Menü tasarım beklentiniz':'Tasarım notu (isteğe bağlı)'}<textarea name="notes-${index}" maxlength="1500" ${design?'required':''}></textarea></label></div></section>`;
 }).join('');
-document.querySelector('#order-summary').innerHTML=cart.map(item=>`<div><strong>${esc(products.find(p=>p.id===item.productId).name)}</strong><p>${item.quantity} adet · ${esc(sizeLabels[item.size])} · ${connectionLabels[item.connection]} · ${linkLabels[item.linkType]}</p><p>${formatCardPrice(cardUnitMinor(item)*item.quantity)}</p></div>`).join('')||'<p>Sepet boş.</p>';
+function summary(){
+document.querySelector('#order-summary').innerHTML=cart.map(item=>`<div><strong>${esc(products.find(p=>p.id===item.productId).name)}</strong><p>${item.quantity} adet · ${connectionLabels[item.connection]} · ${linkLabels[item.linkType]}${item.changePack?" · 3 değişiklik paketi":""}</p><p>${formatCardPrice(cardUnitMinor(item)*item.quantity)}</p></div>`).join('')||'<p>Sepet boş.</p>';
 document.querySelector('#order-items-total').textContent=cart.length?formatCardPrice(cardSubtotalMinor(cart)):'—';
-if (cart.length) document.querySelector('#order-items-total').insertAdjacentHTML('afterend', `<p>Kargo · ${shippingPreview(cardSubtotalMinor(cart))}</p>`);
+const subtotal=cardSubtotalMinor(cart);
+document.querySelector('#order-shipping').textContent=shippingPreview(subtotal);
+document.querySelector('#order-total').textContent=subtotal>=freeShippingMinor?formatCardPrice(subtotal):'Kargo ücreti belirlenince hesaplanacak';
+}
+summary();
+const targets=cart.map((item,index)=>bindTargets(document.querySelector('[data-item-index="'+index+'"]'),item,index,()=>{
+  summary();
+  try { sessionStorage.setItem('nfc-preview-cart',JSON.stringify(cart)); } catch {}
+}));
 const billingFields=document.querySelector('#billing-address-fields');
 const individualFields=document.querySelector('#individual-fields');
 const companyFields=document.querySelector('#company-fields');
@@ -48,7 +59,7 @@ form.addEventListener('submit',async event=>{
   event.preventDefault();if(!cart.length||submit.disabled)return;submit.disabled=true;submit.setAttribute('aria-busy','true');
   try{
     const values=Object.fromEntries(new FormData(form));
-    const payload=validateOrder({requestKey,accountMode,contact:{name:values.name,email:values.email,phone:values.phone},address:{recipient:values.recipient,line1:values.line1,city:values.city,district:values.district,postcode:values.postcode,country:'TR'},billing:{type:values.billingType,company:values.company,taxOffice:values.taxOffice,taxNumber:values.taxNumber,...(values.separateBilling?{address:{line1:values.billingLine1,city:values.billingCity,district:values.billingDistrict,postcode:values.billingPostcode,country:'TR'}}:{})},preInformationConfirmed:form.elements.preInformationConfirmed.checked,distanceContractAccepted:form.elements.distanceContractAccepted.checked,confirmTest:form.elements.confirmTest.checked,items:cart.map((item,index)=>({...item,sizeCm:Number(item.size.split('x')[0]),menuService:item.menuType,personalization:{businessName:values[`businessName-${index}`],targetUrl:values[`targetUrl-${index}`],lockNfc:values[`lockNfc-${index}`]==="on",notes:values[`notes-${index}`],accountHolder:values[`accountHolder-${index}`],iban:values[`iban-${index}`]}}))});
+    const payload=validateOrder({requestKey,accountMode,contact:{name:values.name,email:values.email,phone:values.phone},address:{recipient:values.recipient,line1:values.line1,city:values.city,district:values.district,postcode:values.postcode,country:'TR'},billing:{type:values.billingType,company:values.company,taxOffice:values.taxOffice,taxNumber:values.taxNumber,...(values.separateBilling?{address:{line1:values.billingLine1,city:values.billingCity,district:values.billingDistrict,postcode:values.billingPostcode,country:'TR'}}:{})},preInformationConfirmed:form.elements.preInformationConfirmed.checked,distanceContractAccepted:form.elements.distanceContractAccepted.checked,confirmTest:form.elements.confirmTest.checked,items:cart.map((item,index)=>({...item,sizeCm:Number(item.size.split('x')[0]),menuService:item.menuType,personalization:{businessName:values[`businessName-${index}`],...targets[index](),lockNfc:values[`lockNfc-${index}`]==="on",notes:values[`notes-${index}`],accountHolder:values[`accountHolder-${index}`],iban:values[`iban-${index}`]}}))});
     if (!canSubmit) {
       message(notice,'Test formu doğrulandı. Bilgiler bu tarayıcıda kontrol edildi. Kalıcı test kaydı oluşturmak için yönetici girişi yapabilirsiniz.');
       notice.scrollIntoView({block:'center'});

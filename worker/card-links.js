@@ -73,6 +73,7 @@ export class CardLinkRegistry {
     const existing = this.batch(batch);
     if (existing.length) return existing.length===count && existing[0].reference.startsWith(series+'/')
       ? json(existing) : failure('Bu baskı serisi farklı seçeneklerle kaydedilmiş.',409);
+    if (method !== 'nfcqr' || product === 'menu') return failure('Stok için QR + NFC kart seçin. Menü sipariş üzerine hazırlanır.',400);
     const {last_number:end} = [...this.sql.exec(`INSERT INTO sequences(series,last_number) VALUES(?,?)
       ON CONFLICT(series) DO UPDATE SET last_number=last_number+excluded.last_number RETURNING last_number`,series,count)][0];
     for (let n=end-count+1; n<=end; n++) {
@@ -154,10 +155,11 @@ export class CardLinkRegistry {
       this.sql.exec('UPDATE cards SET active=0,version=version+1 WHERE code=?',code);
     } else {
       if (!row.target) {
-        if (!['static','dynamic'].includes(data.mode)) return failure('İlk atama için sabit veya dinamik bağlantı seçin.',400);
+        if (!['static','dynamic-basic','dynamic'].includes(data.mode)) return failure('İlk atama için sabit veya dinamik bağlantı seçin.',400);
         this.sql.exec('UPDATE cards SET target=?,mode=?,version=version+1 WHERE code=?',target,data.mode,code);
         return json(this.get(code));
       }
+      if (row.mode === 'dynamic-basic') return failure('Bu kartta değişiklik paketi yok.',409);
       if (row.mode === 'static') return failure('Sabit kartın onaylanan hedefi kilitli.',409);
       if (row.changes >= dynamicQrChangeLimit) return failure('Bu kartın üç değişiklik hakkı kullanıldı.',409);
       this.sql.exec('UPDATE cards SET target=?,changes=changes+1,version=version+1 WHERE code=?',target,code);

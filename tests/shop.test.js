@@ -1,7 +1,7 @@
 import { cardUnitMinor,cardSubtotalMinor,dynamicQrChangeLimit,shippingPreview } from '../src/card-pricing.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { products, makeSelection, addToCart, changeQuantity, requiresQuote, isSafeUrl, connectionNote } from '../src/shop.js';
+import { products, restoreCart, makeSelection, addToCart, changeQuantity, requiresQuote, isSafeUrl, connectionNote } from '../src/shop.js';
 
 test('connection guidance distinguishes rewritable NFC from printed QR', () => {
   assert.match(connectionNote('nfc', 'static'), /fiziksel/);
@@ -15,7 +15,7 @@ test('NFC-only selections always use static links while QR selections retain the
     const nfc = makeSelection(product.id,{connection:'nfc',linkType:'dynamic'});
     assert.equal(nfc.linkType,'static');
     assert.equal(nfc.key,makeSelection(product.id,{connection:'nfc',linkType:'static'}).key);
-    for (const connection of ['hybrid','qr']) assert.equal(makeSelection(product.id,{connection,linkType:'dynamic'}).linkType,'dynamic');
+    for (const connection of ['hybrid']) assert.equal(makeSelection(product.id,{connection,linkType:'dynamic'}).linkType,'dynamic');
   }
 });
 
@@ -39,7 +39,7 @@ test('different connection types remain separate cart lines; identical choices m
   let cart = addToCart([], first);
   cart = addToCart(cart, first);
   assert.equal(cart[0].quantity, 4);
-  cart = addToCart(cart, makeSelection('google', { connection: 'qr', quantity: 1 }));
+  cart = addToCart(cart, makeSelection('google', { connection: 'nfc', quantity: 1 }));
   assert.equal(cart.length, 2);
 });
 test('invalid quantities and product options cannot enter cart', () => {
@@ -63,4 +63,14 @@ test('cart quantity edits preserve immutability and bounds', () => {
   assert.equal(changeQuantity(cart, cart[0].key, 3)[0].quantity, 3);
   assert.equal(cart[0].quantity, 1);
   assert.throws(() => changeQuantity(cart, cart[0].key, 0));
+});
+
+test('active methods survive cart restore and shipping includes optional packs',()=>{
+  const selections=[{connection:'nfc'},{linkType:'static'},{changePack:true},{changePack:false}].map(o=>makeSelection('google',o));
+  assert.deepEqual(restoreCart(JSON.stringify(selections)),selections);
+  assert.throws(()=>makeSelection('google',{connection:'qr'}));
+  assert.throws(()=>makeSelection('google',{linkType:'static',changePack:true}));
+  assert.equal(shippingPreview(100000),'Ücretsiz');
+  assert.notEqual(shippingPreview(99999),'Ücretsiz');
+  assert.equal(shippingPreview(cardSubtotalMinor(selections.slice(0,3))),'Ücretsiz');
 });

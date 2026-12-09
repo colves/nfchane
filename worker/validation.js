@@ -101,7 +101,7 @@ export function validateOrder(input) {
     if(item.connection==='qr' && p.lockNfc===true) fail('Yalnız QR kartta NFC kilidi seçilemez.');
     if(p.lockNfc===true) personalization.lockNfc=true;
     if(item.sizeCm===9.4){
-      if(item.connection!=='hybrid'||item.linkType!=='dynamic'||item.productId==='menu'||typeof item.changePack!=='boolean') fail('Güncel kart seçeneklerini kontrol edin.');
+      if(!['hybrid','nfc'].includes(item.connection)||(item.changePack && item.linkType!=='dynamic')||item.productId==='menu'||typeof item.changePack!=='boolean') fail('Güncel kart seçeneklerini kontrol edin.');
       personalization.cardSizeMm=94;
       personalization.changePack=item.changePack;
     }
@@ -111,7 +111,13 @@ export function validateOrder(input) {
       personalization.targetUrl=safeUrl(p.targetUrl,false);
       if(menuService==='pdf'&&!personalization.targetUrl) fail('Hazır PDF için dosya bağlantısını yazın.');
       if(['design-pdf','design-web'].includes(menuService)&&!personalization.notes) fail('Menü tasarımı için beklentinizi not alanına yazın.');
+    } else if (p.targetUrls !== undefined) {
+      if (p.targetUrl !== undefined || !Array.isArray(p.targetUrls) || p.targetUrls.length !== item.quantity)
+        fail('Her kart için bir bağlantı girin.');
+      personalization.targetUrls=Array.from(p.targetUrls,url=>safeUrl(url));
     } else personalization.targetUrl=safeUrl(p.targetUrl);
+    if (new TextEncoder().encode(JSON.stringify(personalization)).length + item.quantity + 64 > 16000)
+      fail('Bağlantılar çok uzun. Daha kısa adresler kullanın veya siparişi bölün.');
     const key=[item.productId,item.sizeCm,item.connection,item.linkType,menuService||'',personalization.changePack===true].join(':');
     if(seen.has(key)) fail('Aynı seçenekleri tek satırda birleştirin.'); seen.add(key);
     return {productId:item.productId,sizeCm:item.sizeCm,...(item.sizeCm===9.4?{changePack:item.changePack}:{}),material:'clear',connection:item.connection,linkType:item.linkType,quantity:item.quantity,menuService,personalization};

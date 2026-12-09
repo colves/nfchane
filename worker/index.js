@@ -164,6 +164,7 @@ export async function handleApi(request,env,fetcher=fetch){
     else if(path==='/api/admin/test-orders'&&request.method==='POST'){
       const payload=validateOrder(await body(request)),trackingToken=randomToken();
       // The test table retains its integer size column. Exact dimensions are saved with the line.
+      if (payload.items.some(item=>item.sizeCm!==9.4)) throw new InputError('Güncel kart ölçüsünü seçin.');
       const testPayload={...payload,items:payload.items.map(item=>item.sizeCm===9.4?{...item,sizeCm:10}:item)};
       const result=await rpc(env,token,'admin_create_test_order',{_payload:testPayload,_token_hash:await tokenHash(trackingToken)},fetcher);
       if(payload.accountMode==='member')await rpc(env,token,'admin_link_test_order_member',{_id:result.id},fetcher);

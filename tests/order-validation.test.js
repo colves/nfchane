@@ -67,3 +67,20 @@ test('94 mm cards save only purchased changes and reject legacy connections', ()
   input.items[0].connection = 'qr';
   assert.throws(() => validateOrder(input), /Güncel kart/);
 });
+
+test('three fixed cards keep a shared URL or ordered individual URLs on both passes',()=>{
+  const order=orderFixture(), line=order.items[0], p=line.personalization;
+  Object.assign(line,{sizeCm:9.4,quantity:3,changePack:false});
+  assert.equal(validateOrder(order).items[0].personalization.targetUrl,p.targetUrl);
+  p.targetUrls=[1,2,3].map(n=>'https://example.org/'+n);
+  assert.throws(()=>validateOrder(order));
+  delete p.targetUrl;
+  for(const connection of ['hybrid','nfc']){
+    line.connection=connection;
+    assert.deepEqual(validateOrder(validateOrder(order)).items[0].personalization.targetUrls,p.targetUrls);
+  }
+  p.targetUrls.pop();
+  assert.throws(()=>validateOrder(order));
+  p.targetUrls.push('javascript:alert(1)');
+  assert.throws(()=>validateOrder(order));
+});

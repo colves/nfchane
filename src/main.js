@@ -1,3 +1,4 @@
+import {syncOptions} from './card-options.js';
 import { bindMenuModels } from './menu-models.js';
 import './menu-models.css';
 import { renderProductConfig, photoProductIds } from './product-config.js';
@@ -72,9 +73,21 @@ function openProduct(id) {
   const summary = form.querySelector('.selection-summary');
   const currentSelection = () => makeSelection(p.id, {
     quantity: Number(form.elements.quantity.value),
-    changePack: form.elements.changePack.checked
+    ...syncOptions(form)
   });
+  let lastMethod = 'hybrid';
+  const thumbs = document.querySelectorAll('[data-google-connection]');
+  for (const button of thumbs) button.onclick = () => {
+    form.elements.connection.value = button.dataset.googleConnection;
+    sync();
+  };
   const sync = () => {
+    const {connection} = syncOptions(form);
+    if (connection !== lastMethod) {
+      document.querySelector('#detail-card-art').innerHTML = cardMockup(p,{connection,placement:'detail',loading:'eager'});
+      for (const button of thumbs) button.setAttribute('aria-pressed', String(connection === button.dataset.googleConnection));
+      lastMethod = connection;
+    }
     const quantity = Number(form.elements.quantity.value);
     document.querySelector('.detail-price strong').textContent = formatCardPrice(cardUnitMinor({changePack:form.elements.changePack.checked}));
     summary.textContent = Number.isInteger(quantity) && quantity > 0 && quantity <= 1000
@@ -127,7 +140,7 @@ function renderCart() {
   }
   content.innerHTML = `<p class="cart-preview-note">Bu bir önizleme sepetidir; sipariş veya ödeme oluşturmaz.</p><div class="cart-items">${cart.map(item => {
     const p = products.find(p => p.id === item.productId);
-    return `<article class="cart-item"><div class="cart-thumb cart-product-photo">${cardMockup(p, { connection: item.connection, material: item.material, placement: 'cart' })}</div><div class="cart-item-info"><h3>${p.name}</h3><p>${sizeLabels[item.size]} · ${materialLabels[item.material]}</p><p>${connectionLabels[item.connection]} · ${linkLabels[item.linkType]}</p>${item.changePack ? "<p>3 QR adresi değişikliği paketi</p>" : ""}${item.menuType ? `<p>${menuLabels[item.menuType]}</p>` : ''}<span class="cart-item-price">${formatCardPrice(cardUnitMinor(item)*item.quantity)}</span><div class="cart-item-actions"><label>Adet <input type="number" min="1" max="1000" step="1" value="${item.quantity}" data-cart-quantity="${item.key}" aria-label="${p.name} adedi"></label><button class="remove-item" data-remove="${item.key}" aria-label="${p.name} sepetten kaldır">${icon('trash')} Kaldır</button></div><p class="cart-line-error" role="status" hidden></p></div></article>`;
+    return `<article class="cart-item"><div class="cart-thumb cart-product-photo">${cardMockup(p, { connection: item.connection, material: item.material, placement: 'cart' })}</div><div class="cart-item-info"><h3>${p.name}</h3><p>${connectionLabels[item.connection]} · ${linkLabels[item.linkType]}</p>${item.changePack ? "<p>3 QR adresi değişikliği paketi</p>" : ""}${item.menuType ? `<p>${menuLabels[item.menuType]}</p>` : ''}<span class="cart-item-price">${item.quantity} adet · ${formatCardPrice(cardUnitMinor(item)*item.quantity)}</span><div class="cart-item-actions"><label>Adet <input type="number" min="1" max="1000" step="1" value="${item.quantity}" data-cart-quantity="${item.key}" aria-label="${p.name} adedi"></label><button class="remove-item" data-remove="${item.key}" aria-label="${p.name} sepetten kaldır">${icon('trash')} Kaldır</button></div><p class="cart-line-error" role="status" hidden></p></div></article>`;
   }).join('')}</div><div class="cart-summary"><div><span>Ürün toplamı</span><strong data-cart-subtotal>${formatCardPrice(cardSubtotalMinor(cart))}</strong></div><div><span>Kargo</span><span data-cart-shipping>${shippingPreview(cardSubtotalMinor(cart))}</span></div><p>Ek hizmetler dahil 1.000 TL ve üzeri siparişlerde kargo ücretsiz.</p><a class="button primary" href="${homeBase}hesabim/?devam=siparis">Sipariş hazırlığına devam et ${icon('arrow')}</a><button class="button disabled-purchase" disabled>Satın al · Satış henüz açık değil ${icon('shield')}</button></div><button class="button outline continue-shopping" data-close>Ürünleri incelemeye devam et</button>`;
   content.querySelectorAll('[data-remove]').forEach((button, index) => button.addEventListener('click', () => {
     cart = cart.filter(item => item.key !== button.dataset.remove);
@@ -146,7 +159,7 @@ function renderCart() {
         cart = changeQuantity(cart, key, input.valueAsNumber);
         saveCart();
         updateCartCount();
-        row.querySelector('.cart-item-price').textContent = formatCardPrice(cardUnitMinor(item) * input.valueAsNumber);
+        row.querySelector('.cart-item-price').textContent = input.valueAsNumber + ' adet · ' + formatCardPrice(cardUnitMinor(item) * input.valueAsNumber);
         content.querySelector('[data-cart-subtotal]').textContent = formatCardPrice(cardSubtotalMinor(cart));
         content.querySelector('[data-cart-shipping]').textContent = shippingPreview(cardSubtotalMinor(cart));
         error.hidden = true;

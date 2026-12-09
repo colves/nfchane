@@ -6,7 +6,7 @@ const caption = text => `<figcaption>${text}</figcaption>`;
 
 export function renderServiceHero(p,d) {
   switch(p.id) {
-    case 'google': return `<section class="google-landing container"><h1>Google Yorum Kartı</h1><p class="service-lead">Müşterileriniz telefonu karta yaklaştırarak veya QR kodu okutarak işletmenizin Google yorum sayfasını açabilir.</p><p class="google-landing-methods"><strong>${formatCardPrice(baseCardMinor)}</strong> / standart kart <span>QR + NFC, yalnız NFC veya yalnız QR</span></p>${cta('Kart seçeneklerini gör','product-title')}</section>`;
+    case 'google': return `<section class="google-landing container"><h1>Google Yorum Kartı</h1><p class="service-lead">Müşterileriniz telefonu karta yaklaştırarak veya QR kodu okutarak işletmenizin Google yorum sayfasını açabilir.</p><p class="google-landing-methods"><strong>${formatCardPrice(baseCardMinor)}</strong> / standart kart <span>QR + NFC veya yalnız NFC</span></p>${cta('Kart seçeneklerini gör','product-title')}</section>`;
     case 'instagram': return `<section class="service-hero review-hero photo-service-intro container"><div class="review-intro">${headline(d,p.id)}${cta('Profilinize açılan kartı seçin')}</div></section>`;
     case 'whatsapp': return `<section class="service-hero review-hero photo-service-intro container"><div class="review-intro">${headline(d,p.id)}${cta('İletişim kartınızı seçin')}</div></section>`;
     case 'menu': return `<section class="google-landing container"><h1>Dijital Menü Kartı</h1><p class="service-lead">Masa numaranızı dijital menünüzle birleştirin. Google yorumlu modelle misafirleriniz aynı karttan işletmenizi de değerlendirebilir.</p>${cta('İki modeli inceleyin')}</section>`;

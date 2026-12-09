@@ -1,3 +1,5 @@
+import {cardOptions,syncOptions} from './card-options.js';
+import {connectionLabels,linkLabels} from './shop.js';
 import { responsiveImage } from './responsive-image.js';
 import { contactUrl, menuLabels } from './shop.js';
 
@@ -11,15 +13,17 @@ export function modelImage(model, base, options = {}) {
 }
 
 export function renderMenuModels(base) {
-  return `<form id="selection-form" class="menu-model-form"><fieldset><legend>Masa kartınızı seçin</legend><div class="menu-model-grid">${menuModels.map((m,i) => `<label class="menu-model"><input type="radio" name="model" value="${m.id}" ${i===0?'checked':''}>${modelImage(m,base,{priority:i===0,loading:'eager'})}<span class="model-copy"><strong>${m.title}</strong><small>${m.description}</small></span></label>`).join('')}</div></fieldset><p>350 TL / kart · QR + NFC · Dinamik QR · Sipariş üzerine üretim</p><div class="menu-inquiry"><label>Menü hizmeti<select name="menuType">${Object.entries(menuLabels).map(([v,t]) => `<option value="${v}">${t}</option>`).join('')}</select></label><label>Adet<input name="quantity" type="number" min="1" max="1000" value="1" required></label><button class="button primary" type="submit">WhatsApp ile teklif al</button></div></form>`;
+  return `<form id="selection-form" class="menu-model-form"><fieldset><legend>Masa kartınızı seçin</legend><div class="menu-model-grid">${menuModels.map((m,i) => `<label class="menu-model"><input type="radio" name="model" value="${m.id}" ${i===0?'checked':''}>${modelImage(m,base,{priority:i===0,loading:'eager'})}<span class="model-copy"><strong>${m.title}</strong><small>${m.description}</small></span></label>`).join('')}</div></fieldset><p>350 TL / kart · Sipariş üzerine üretim</p>${cardOptions}<div class="menu-inquiry"><label>Menü hizmeti<select name="menuType">${Object.entries(menuLabels).map(([v,t]) => `<option value="${v}">${t}</option>`).join('')}</select></label><label>Adet<input name="quantity" type="number" min="1" max="1000" value="1" required></label><button class="button primary" type="submit">WhatsApp ile teklif al</button></div></form>`;
 }
 
 export function bindMenuModels(form) {
+  form.addEventListener('input',()=>syncOptions(form));
+  syncOptions(form);
   form.addEventListener('submit', event => {
     event.preventDefault();
     const data = new FormData(form);
     const model = menuModels.find(m => m.id === data.get('model'));
-    window.open(contactUrl(`Merhaba, ${model.title} için teklif almak istiyorum. QR + NFC · Dinamik QR · Sipariş üzerine üretim · ${menuLabels[data.get('menuType')]} · ${data.get('quantity')} adet.`), '_blank', 'noopener,noreferrer');
+    window.open(contactUrl(`Merhaba, ${model.title} için teklif almak istiyorum. ${connectionLabels[data.get("connection")]} · ${linkLabels[data.get("linkType") || "static"]}${data.has("changePack")?" · 3 değişiklik paketi (+50 TL/kart)":""} · Sipariş üzerine üretim · ${menuLabels[data.get('menuType')]} · ${data.get('quantity')} adet.`), '_blank', 'noopener,noreferrer');
   });
   document.querySelectorAll('[data-menu-choice]').forEach(button => button.addEventListener('click', () => {
     form.elements.menuType.value = button.dataset.menuChoice;
