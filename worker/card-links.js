@@ -15,13 +15,23 @@ function page(request,status,title,detail) {
   return new Response(request.method === 'HEAD' ? null : html,{status,headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'"}});
 }
 
+function pendingCardPage(request,reference) {
+  const parts = /^(test\/)?([a-z]+)\/([a-z]+)\/qr([1-9]\d*)$/.exec(reference || '');
+  if (!parts || !Object.hasOwn(cardProducts,parts[2]) || !Object.hasOwn(cardMethods,parts[3])) {
+    return page(request,200,'Kart henüz etkinleştirilmedi','Hedef atandıktan sonra aynı QR kodunu tekrar okutabilirsiniz.');
+  }
+  const [,sample,product,method,number] = parts;
+  const title = `${sample ? 'Deneme kartı' : 'Kart'} No. ${number.padStart(2,'0')}`;
+  return page(request,200,title,`${cardProducts[product]} · ${cardMethods[method]}<br>Kart henüz etkinleştirilmedi.`);
+}
+
 export async function resolveCard(request,env) {
   if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405,headers:{...headers,Allow:'GET, HEAD'}});
   const code = new URL(request.url).pathname.slice(3);
   if (codePattern.test(code)) {
     try {
       const result = await registry(env).fetch('https://registry/resolve/'+code);
-      if (result.status === 204) return page(request,200,'Kart henüz etkinleştirilmedi','Bu kartın hedefi atandığında aynı QR kodu tekrar okutabilirsiniz.');
+      if (result.status === 204) return pendingCardPage(request,result.headers.get('X-Card-Reference'));
       if (result.ok) {
         const {target} = await result.json();
         return new Response(null,{status:302,headers:{...headers,Location:cardTarget(target)}});
@@ -125,7 +135,10 @@ export class CardLinkRegistry {
     if (group === 'resolve') {
       const row = this.get(code);
       if (!row || !row.active) return new Response(null,{status:row ? 410 : 404});
-      return row.target ? json({target:row.target}) : new Response(null,{status:204});
+      return row.target ? json({target:row.target}) : new Response(null,{
+        status:204,
+        headers:{'X-Card-Reference':row.reference}
+      });
     }
     if (group !== 'cards') return failure('Bulunamadı.',404);
     if (request.method === 'GET') {

@@ -50,7 +50,12 @@ test('printed batches remain unique, recoverable, atomic and separate from sampl
   assert.equal((await (await admin('?reference=%2Fins%2Fnfcqr%2Fqr2')).json())[0].code,rows[1].code);
   assert.deepEqual(await (await admin('?batch='+batch)).json(),rows);
   const pending=await scan(rows[0].code);
-  assert.match(await pending.text(),/henüz etkinleştirilmedi/);
+  assert.equal(pending.headers.get('Cache-Control'),'no-store');
+  const pendingPage=await pending.text();
+  assert.match(pendingPage,/<h1>Kart No\. 01<\/h1>/);
+  assert.match(pendingPage,/Instagram · QR \+ NFC/);
+  assert.match(pendingPage,/henüz etkinleştirilmedi/);
+  assert.match(await (await scan(rows[1].code)).text(),/<h1>Kart No\. 02<\/h1>/);
   const files=unzipSync(await printBatch(rows));
   for(const row of rows){
     const name=row.reference.replaceAll('/','-')+'.svg';
