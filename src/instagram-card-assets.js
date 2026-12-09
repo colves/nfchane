@@ -11,6 +11,6 @@ export function instagramCardImage(connection = 'hybrid', material = 'clear', ba
   return responsiveImage(instagramCardAsset(connection, material, base), `Instagram kartı, şeffaf pleksi, ${names[connection]}`, { ...options, className: 'google-product-image instagram-product-image' });
 }
 
-export function instagramCardGallery(base = './') {
-  return `<div class="google-card-gallery" role="group" aria-label="Instagram kartı görselleri">${Object.keys(methods).map(connection => `<button type="button" data-google-material="clear" data-google-connection="${connection}" aria-pressed="${connection === 'hybrid'}">${instagramCardImage(connection, 'clear', base, { placement: 'thumbnail' })}<span>Şeffaf · ${names[connection]}</span></button>`).join('')}</div>`;
+export function instagramCardGallery(base = './', connections = Object.keys(methods)) {
+  return `<div class="google-card-gallery" role="group" aria-label="Instagram kartı görselleri">${connections.map(connection => `<button type="button" data-google-material="clear" data-google-connection="${connection}" aria-pressed="${connection === 'hybrid'}">${instagramCardImage(connection, 'clear', base, { placement: 'thumbnail' })}<span>Şeffaf · ${names[connection]}</span></button>`).join('')}</div>`;
 }

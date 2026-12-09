@@ -91,7 +91,7 @@ export function validateOrder(input) {
   const seen=new Set();
   const items=input.items.map(item=>{
     if(!object(item)||!ids.includes(item.productId)||!methods.includes(item.connection)||!['static','dynamic'].includes(item.linkType)) fail('Ürün seçeneklerini kontrol edin.');
-    if(item.sizeCm!==10||!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>1000||item.material!=='clear') fail('Kart 10 × 10 cm, şeffaf pleksi olmalı; adet 1–1000 arasında olmalı.');
+    if((item.sizeCm!==10&&item.sizeCm!==9.4)||!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>1000||item.material!=='clear') fail('Kart ölçüsü, şeffaf pleksi ve adedi kontrol edin.');
     if(item.connection==='nfc'&&item.linkType!=='static') fail('Yalnız NFC için sabit bağlantı seçilmeli.');
     const menuService=item.productId==='menu'?item.menuService:null;
     if(item.productId==='menu'&&!menus.includes(menuService)) fail('Menü hizmetini seçin.');
@@ -100,16 +100,21 @@ export function validateOrder(input) {
     if(p.lockNfc!=null && typeof p.lockNfc!=='boolean') fail('NFC kilitleme tercihini kontrol edin.');
     if(item.connection==='qr' && p.lockNfc===true) fail('Yalnız QR kartta NFC kilidi seçilemez.');
     if(p.lockNfc===true) personalization.lockNfc=true;
-    if(item.linkType==='dynamic') personalization.qrChangeLimit=dynamicQrChangeLimit;
+    if(item.sizeCm===9.4){
+      if(item.connection!=='hybrid'||item.linkType!=='dynamic'||item.productId==='menu'||typeof item.changePack!=='boolean') fail('Güncel kart seçeneklerini kontrol edin.');
+      personalization.cardSizeMm=94;
+      personalization.changePack=item.changePack;
+    }
+    if(item.linkType==='dynamic'&&(item.sizeCm===10||item.changePack)) personalization.qrChangeLimit=dynamicQrChangeLimit;
     if(item.productId==='iban') { personalization.accountHolder=text(p.accountHolder,'Hesap sahibi',150); personalization.iban=validIban(p.iban); }
     else if(item.productId==='menu'&&menuService!=='link') {
       personalization.targetUrl=safeUrl(p.targetUrl,false);
       if(menuService==='pdf'&&!personalization.targetUrl) fail('Hazır PDF için dosya bağlantısını yazın.');
       if(['design-pdf','design-web'].includes(menuService)&&!personalization.notes) fail('Menü tasarımı için beklentinizi not alanına yazın.');
     } else personalization.targetUrl=safeUrl(p.targetUrl);
-    const key=[item.productId,item.sizeCm,item.connection,item.linkType,menuService||''].join(':');
+    const key=[item.productId,item.sizeCm,item.connection,item.linkType,menuService||'',personalization.changePack===true].join(':');
     if(seen.has(key)) fail('Aynı seçenekleri tek satırda birleştirin.'); seen.add(key);
-    return {productId:item.productId,sizeCm:item.sizeCm,material:'clear',connection:item.connection,linkType:item.linkType,quantity:item.quantity,menuService,personalization};
+    return {productId:item.productId,sizeCm:item.sizeCm,...(item.sizeCm===9.4?{changePack:item.changePack}:{}),material:'clear',connection:item.connection,linkType:item.linkType,quantity:item.quantity,menuService,personalization};
   });
   if (input.preInformationConfirmed !== true) fail('Ön bilgilendirme formunu okuduğunuzu teyit edin.');
   if (input.distanceContractAccepted !== true) fail('Test işlemi için mesafeli satış sözleşmesini onaylayın.');

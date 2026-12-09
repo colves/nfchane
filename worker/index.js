@@ -163,7 +163,9 @@ export async function handleApi(request,env,fetcher=fetch){
     else if(/^\/api\/admin\/orders\/[a-f0-9-]+$/.test(path)&&request.method==='GET')response=json(await rpc(env,token,'admin_order_detail',{_id:uuid(path.split('/').at(-1))},fetcher));
     else if(path==='/api/admin/test-orders'&&request.method==='POST'){
       const payload=validateOrder(await body(request)),trackingToken=randomToken();
-      const result=await rpc(env,token,'admin_create_test_order',{_payload:payload,_token_hash:await tokenHash(trackingToken)},fetcher);
+      // The test table retains its integer size column. Exact dimensions are saved with the line.
+      const testPayload={...payload,items:payload.items.map(item=>item.sizeCm===9.4?{...item,sizeCm:10}:item)};
+      const result=await rpc(env,token,'admin_create_test_order',{_payload:testPayload,_token_hash:await tokenHash(trackingToken)},fetcher);
       if(payload.accountMode==='member')await rpc(env,token,'admin_link_test_order_member',{_id:result.id},fetcher);
       response=json({...result,trackingToken:result.created?trackingToken:null,isTest:true},result.created?201:200);
     }

@@ -40,7 +40,10 @@ export function testOrderQuote(detail, orderId) {
         || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 1000) {
       throw new PaytrTestError(409,'Kart seçimi veya ayrıca teklif gerektiren hizmet test tutarına uygun değil.');
     }
-    const unit = cardUnitMinor({connection:item.connection_method,linkType:item.link_type});
+    const changePack = item.personalization?.cardSizeMm === 94
+      ? item.personalization.changePack === true
+      : item.link_type === 'dynamic';
+    const unit = cardUnitMinor({changePack});
     totalMinor += unit * item.quantity;
     return [`NFCHane ${item.product_id} · ${item.link_type}`,(unit / 100).toFixed(2),item.quantity];
   });

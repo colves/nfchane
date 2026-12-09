@@ -67,7 +67,7 @@ export const infoPages = {
     intro: 'Kargo ve üretim koşulları hazırlanıyor. Şu anda sipariş veya ödeme alınmıyor.',
     sections: [
       ['Gönderim kapsamı', 'Başlangıçta yalnızca Türkiye’ye gönderim planlanıyor. Gönderiler Sakarya veya Kütahya’dan çıkabilir.'],
-      ['Kargo ücreti ve teslim süresi', 'Kargo firması, ücret ve hazırlık süresi henüz belirlenmedi. Kartın baskı ve hazırlık süresi ile kargoya verildikten sonraki tahmini taşıma süresi ayrı belirtilecek. Kargo bedelini ve ödenecek toplamı sipariş onayından önce göreceksiniz. Şu an ücretsiz kargo veya belirli bir teslim günü taahhüdü yok.'],
+      ['Kargo ücreti ve teslim süresi', 'Kargo firması, ücret ve hazırlık süresi henüz belirlenmedi. Kartın baskı ve hazırlık süresi ile kargoya verildikten sonraki tahmini taşıma süresi ayrı belirtilecek. Kargo bedelini ve ödenecek toplamı sipariş onayından önce göreceksiniz. Ürünler ve ek hizmetlerin toplamı 1.000 TL ve üzerindeyse kargo ücretsizdir. Bu tutarın altında kargo bedeli siparişe eklenir.'],
       ['Kartla ödeme', 'Mağaza şu anda önizlemededir. Satış açıldığında kartla tek çekim ödeme için PayTR kullanılması planlanıyor. Kart bilgilerinizi yalnız ödeme ekranına girin. Sipariş notuna veya WhatsApp mesajına kart numarası ya da güvenlik kodu yazmayın.'],
       ['Size özel tasarım', 'Kişiselleştirme gerektiren ürünlerde son tasarımın üretimden önce onayınıza sunulması planlanıyor. Tasarım hazırlığı ile kargo süresi ayrı ayrı belirtilecek.'],
       ...returnTerms,

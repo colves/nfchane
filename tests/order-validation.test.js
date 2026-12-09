@@ -54,3 +54,16 @@ test('delivery and separate billing require a listed province and five trimmed a
     assert.doesNotThrow(() => validateOrder(input));
   }
 });
+
+test('94 mm cards save only purchased changes and reject legacy connections', () => {
+  const input = orderFixture();
+  Object.assign(input.items[0], { sizeCm: 9.4, connection: 'hybrid', linkType: 'dynamic', changePack: false });
+  const standard = validateOrder(input);
+  assert.equal(standard.items[0].personalization.cardSizeMm, 94);
+  assert.equal(standard.items[0].personalization.qrChangeLimit, undefined);
+  assert.deepEqual(validateOrder(standard), standard);
+  input.items[0].changePack = true;
+  assert.equal(validateOrder(input).items[0].personalization.qrChangeLimit, 3);
+  input.items[0].connection = 'qr';
+  assert.throws(() => validateOrder(input), /Güncel kart/);
+});

@@ -12,13 +12,13 @@ test('photo product pages deliver one primary photo with options already present
     assert.equal((html.match(/id="selection-form"/g)||[]).length,1);
     if (p.id === 'menu') {
       assert.equal((html.match(/name="model"/g)||[]).length,2);
-      assert.ok(html.includes('menu-google-masa.webp') && html.includes('20 × 8 cm'));
+      assert.ok(html.includes('menu-google-masa.webp') && html.includes('Sipariş üzerine üretim'));
       assert.ok(!html.includes('menu-seffaf'));
       continue;
     }
-    assert.ok(html.includes('type="hidden" name="material" value="clear"'));
+    assert.ok(html.includes('94 × 94 mm'));
     assert.ok(!html.includes('type="radio" name="material"'));
-    assert.ok(html.includes('QR bağlantı türü'));
+    assert.ok(html.includes('name="changePack"'));
     assert.ok(html.includes('id="selection-help"'));
     assert.ok(html.includes('class="button disabled-purchase" disabled'));
     if (photoProductIds.includes(p.id)) {
@@ -37,9 +37,9 @@ test('IBAN catalog and product presentation resolve to the same approved photo r
 });
 
 test('help handoff contains the current valid selection without sending anything',()=>{
-  const selection=makeSelection('google',{size:'10x10',quantity:7,connection:'nfc',linkType:'dynamic'});
+  const selection=makeSelection('google',{quantity:7,connection:'hybrid',linkType:'dynamic'});
   const description=describeSelection(selection);
-  for(const part of ['Google Yorum Kartı','10 × 10 cm','Şeffaf pleksi','3 mm','Yalnız NFC','Sabit bağlantı','7 adet']) assert.ok(description.includes(part));
+  for(const part of ['Google Yorum Kartı','94 × 94 mm','Şeffaf pleksi','2 mm','QR + NFC','Dinamik QR','7 adet']) assert.ok(description.includes(part));
   assert.ok(!description.includes('Değiştirilebilir'));
   const url=new URL(contactUrl(description));
   assert.equal(url.hostname,'wa.me');

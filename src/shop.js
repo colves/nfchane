@@ -29,7 +29,7 @@ export function connectionNote(connection, linkType) {
   return 'Basılı QR kodunun hedefi sonradan değiştirilemez. Değişiklik ihtiyacınız varsa Dinamik QR seçin.';
 }
 export const menuLabels = { link: 'Hazır menü bağlantım var', pdf: 'Hazır PDF menüm var', 'design-pdf': 'PDF menü hazırlatmak istiyorum', 'design-web': 'Web menüsü hazırlatmak istiyorum' };
-export const sizeLabels = { '10x10': '10 × 10 cm' };
+export const sizeLabels = { '9.4x9.4': '94 × 94 mm' };
 export const materialLabels = { clear: 'Şeffaf pleksi' };
 export const whatsappNumber = '905511956312';
 export function contactUrl(message = '') {
@@ -38,16 +38,16 @@ export function contactUrl(message = '') {
 export function describeSelection(selection) {
   const item = makeSelection(selection.productId, selection);
   const product = products.find(p => p.id === item.productId);
-  return [product.name, sizeLabels[item.size], `${materialLabels[item.material]} · 3 mm`, connectionLabels[item.connection], linkLabels[item.linkType], item.menuType ? menuLabels[item.menuType] : '', `${item.quantity} adet`].filter(Boolean).join(' · ');
+  return [product.name, sizeLabels[item.size], `${materialLabels[item.material]} · 2 mm · R3`, connectionLabels[item.connection], linkLabels[item.linkType], item.changePack ? '3 QR adresi değişikliği paketi' : '', item.menuType ? menuLabels[item.menuType] : '', `${item.quantity} adet`].filter(Boolean).join(' · ');
 }
 export function validQuantity(n) { return Number.isInteger(n) && n >= 1 && n <= 1000; }
 export function makeSelection(productId, options = {}) {
-  const { connection = 'hybrid', linkType = 'static', quantity = 1, menuType = 'link', size = '10x10', material = 'clear' } = options;
+  const { connection = 'hybrid', linkType = 'dynamic', changePack = false, quantity = 1, menuType = 'link', size = '9.4x9.4', material = 'clear' } = options;
   if (!products.some(p => p.id === productId) || !Object.hasOwn(connectionLabels, connection) || !Object.hasOwn(linkLabels, linkType) || !validQuantity(quantity) || (productId === 'menu' && !Object.hasOwn(menuLabels, menuType))) throw new Error('Ürün seçeneklerini ve 1–1000 arasındaki adedi kontrol edin.');
   const actualMenuType = productId === 'menu' ? menuType : null;
   const actualLinkType = connection === 'nfc' ? 'static' : linkType;
   if (!Object.hasOwn(sizeLabels, size) || !Object.hasOwn(materialLabels, material)) throw new Error('Boyut ve pleksi seçimini kontrol edin.');
-  return { productId, connection, linkType: actualLinkType, quantity, size, material, menuType: actualMenuType, key: [productId, size, material, connection, actualLinkType, actualMenuType || ''].join(':') };
+  return { productId, connection, linkType: actualLinkType, changePack, quantity, size, material, menuType: actualMenuType, key: [productId, size, material, connection, actualLinkType, actualMenuType || '', changePack ? 'pack' : ''].join(':') };
 }
 export function restoreCart(value) {
   try {
@@ -56,7 +56,7 @@ export function restoreCart(value) {
     let cart = [];
     for (const record of records) {
       try {
-        if (record?.productId === 'menu' && record.size === '10x10') continue;
+        if (record?.productId === 'menu' || record?.size === '10x10' || (record?.connection && record.connection !== 'hybrid') || (record?.linkType && record.linkType !== 'dynamic')) continue;
         const selection = makeSelection(record.productId, record);
         if (!requiresQuote(selection)) cart = addToCart(cart, selection);
       } catch {
