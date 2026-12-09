@@ -25,7 +25,7 @@ test('restoring mixed saved lines preserves valid cards and ignores unavailable 
 });
 
 test('all cards are fixed at 94 mm and retired sizes cannot be ordered', () => {
-  assert.deepEqual(sizeLabels,{'9.4x9.4':'94 × 94 mm'});
+  assert.deepEqual(sizeLabels,{'9.4x9.4':'9.4 × 9.4 cm'});
   const cart=addToCart([],makeSelection('iban',{quantity:2}));
   for(const size of ['5x5','12x12','15x15','5x15']) assert.throws(()=>makeSelection('iban',{size}));
   assert.deepEqual(restoreCart(JSON.stringify([...cart,{...cart[0],size:'12x12'}])),cart);

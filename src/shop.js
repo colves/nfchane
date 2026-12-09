@@ -29,7 +29,7 @@ export function connectionNote(connection, linkType) {
   return 'Basılı QR kodunun hedefi sonradan değiştirilemez. Değişiklik ihtiyacınız varsa Dinamik QR seçin.';
 }
 export const menuLabels = { link: 'Hazır menü bağlantım var', pdf: 'Hazır PDF menüm var', 'design-pdf': 'PDF menü hazırlatmak istiyorum', 'design-web': 'Web menüsü hazırlatmak istiyorum' };
-export const sizeLabels = { '9.4x9.4': '94 × 94 mm' };
+export const sizeLabels = { '9.4x9.4': '9.4 × 9.4 cm' };
 export const materialLabels = { clear: 'Şeffaf pleksi' };
 export const whatsappNumber = '905511956312';
 export function contactUrl(message = '') {
@@ -38,7 +38,7 @@ export function contactUrl(message = '') {
 export function describeSelection(selection) {
   const item = makeSelection(selection.productId, selection);
   const product = products.find(p => p.id === item.productId);
-  return [product.name, sizeLabels[item.size], `${materialLabels[item.material]} · 2 mm · R3`, connectionLabels[item.connection], linkLabels[item.linkType], item.changePack ? '3 QR adresi değişikliği paketi' : '', item.menuType ? menuLabels[item.menuType] : '', `${item.quantity} adet`].filter(Boolean).join(' · ');
+  return [product.name, sizeLabels[item.size], `${materialLabels[item.material]} · 2 mm · Yuvarlatılmış kenar`, connectionLabels[item.connection], linkLabels[item.linkType], item.changePack ? '3 QR adresi değişikliği paketi' : '', item.menuType ? menuLabels[item.menuType] : '', `${item.quantity} adet`].filter(Boolean).join(' · ');
 }
 export function validQuantity(n) { return Number.isInteger(n) && n >= 1 && n <= 1000; }
 export function makeSelection(productId, options = {}) {
