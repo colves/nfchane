@@ -80,6 +80,20 @@ export class CardLinkRegistry {
     if (!historyColumns.some(column => column.name === 'admin_correction')) {
       this.sql.exec('ALTER TABLE card_target_history ADD COLUMN admin_correction INTEGER NOT NULL DEFAULT 0');
     }
+    this.removeRetiredGoogleQrCards();
+  }
+  removeRetiredGoogleQrCards() {
+    this.sql.exec('CREATE TABLE IF NOT EXISTS card_registry_migrations (name TEXT PRIMARY KEY)');
+    const migration = 'remove-retired-google-onlyqr-1-3';
+    this.storage.transactionSync(() => {
+      const [applied] = [...this.sql.exec('SELECT name FROM card_registry_migrations WHERE name=?',migration)];
+      if (applied) return;
+      const retired = 'active=0 AND reference IN (?,?,?)';
+      const references = ['google/onlyqr/qr1','google/onlyqr/qr2','google/onlyqr/qr3'];
+      this.sql.exec('DELETE FROM card_target_history WHERE code IN (SELECT code FROM cards WHERE '+retired+')',...references);
+      this.sql.exec('DELETE FROM cards WHERE '+retired,...references);
+      this.sql.exec('INSERT INTO card_registry_migrations(name) VALUES(?)',migration);
+    });
   }
   batch(id) {
     return [...this.sql.exec('SELECT '+fields+' FROM cards WHERE batch=? ORDER BY rowid',id)];

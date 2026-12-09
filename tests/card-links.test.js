@@ -270,3 +270,27 @@ test('existing card history is retained when enabling administrator corrections'
   assert.equal((await response.json()).targetHistory.length,2);
   db.close();
 });
+
+test('the retired Google QR-only cleanup deletes only the three specified closed cards',async()=>{
+  const {db}=fixture();
+  const insert=db.prepare('INSERT INTO cards(code,reference,batch,active) VALUES(?,?,?,?)');
+  const refs=['google/onlyqr/qr1','google/onlyqr/qr2','google/onlyqr/qr3','google/onlyqr/qr4','google/nfcqr/qr1','ins/onlyqr/qr1'];
+  const codes=refs.map((reference,i)=>{
+    const code=(i+1).toString(16).repeat(32);
+    insert.run(code,reference,'old-series',Number(i===2));
+    db.prepare('INSERT INTO card_target_history(code,version,target,changed_at) VALUES(?,2,?,?)')
+      .run(code,'https://example.com/','2026-12-10T00:00:00.000Z');
+    return code;
+  });
+  db.exec('DROP TABLE IF EXISTS card_registry_migrations');
+  const {scan}=fixture(undefined,db);
+  assert.deepEqual(db.prepare('SELECT reference FROM cards ORDER BY rowid').all().map(row=>row.reference),refs.slice(2));
+  assert.deepEqual(db.prepare('SELECT code FROM card_target_history ORDER BY code').all().map(row=>row.code),codes.slice(2));
+  assert.equal((await scan(codes[0])).status,404);
+  assert.equal((await scan(codes[2])).status,200);
+  assert.equal((await scan(codes[4])).status,410);
+  db.prepare('UPDATE cards SET active=0 WHERE code=?').run(codes[2]);
+  fixture(undefined,db);
+  assert.ok(db.prepare('SELECT 1 FROM cards WHERE code=?').get(codes[2]));
+  db.close();
+});
