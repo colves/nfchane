@@ -33,7 +33,7 @@ export const infoPages = {
     title: 'İşletme bilgileri', label: 'Marka ve yasal satıcı bilgileri.', legal: true,
     intro: 'NFCHane mağaza markasıdır. Satıcı Adem Şahinkaya’dır.',
     sections: [
-      ['Satıcı ve iletişim', 'Satıcı: Adem Şahinkaya. İşletme adresi: Güneşler Yeni Mahallesi, Ankara Caddesi No: 263, Adapazarı / Sakarya. KEP: adem.sahinkaya@hs01.kep.tr. Telefon: +90 551 195 63 12.'],
+      ['Satıcı ve iletişim', 'Satıcı: Adem Şahinkaya. İşletme adresi: Güneşler Yeni Mahallesi, Ankara Caddesi No: 263, Adapazarı / Sakarya. E-posta: berat.sahinkaya5@gmail.com. KEP: adem.sahinkaya@hs01.kep.tr. Telefon: +90 551 195 63 12.'],
       ['Mağazanın durumu', 'Mağaza önizlemededir. Bu aşamada sipariş veya ödeme alınmaz.'],
     ],
   },
@@ -59,7 +59,7 @@ export const infoPages = {
     sections: [
       ['WhatsApp ile görüşün', 'İletişim numaramız +90 551 195 63 12. Bağlantı WhatsApp’ı açar; mesajı kontrol edip kendiniz gönderirsiniz.'],
       ['Daha hızlı yardımcı olabilmemiz için', 'İlgilendiğiniz kartı, yaklaşık adedi ve hazır bir bağlantınız olup olmadığını belirtmeniz yeterli. Özel tasarım düşünüyorsanız ihtiyacınızı kısaca anlatabilirsiniz.'],
-      ['İşletme iletişim bilgileri', 'Satıcı: Adem Şahinkaya. İşletme adresi: Güneşler Yeni Mahallesi, Ankara Caddesi No: 263, Adapazarı / Sakarya. KEP: adem.sahinkaya@hs01.kep.tr. Telefon: +90 551 195 63 12.'],
+      ['İşletme iletişim bilgileri', 'Satıcı: Adem Şahinkaya. İşletme adresi: Güneşler Yeni Mahallesi, Ankara Caddesi No: 263, Adapazarı / Sakarya. E-posta: berat.sahinkaya5@gmail.com. KEP: adem.sahinkaya@hs01.kep.tr. Telefon: +90 551 195 63 12.'],
     ],
   },
   'teslimat-iade': {
@@ -67,7 +67,7 @@ export const infoPages = {
     intro: 'Kargo ve üretim koşulları hazırlanıyor. Şu anda sipariş veya ödeme alınmıyor.',
     sections: [
       ['Gönderim kapsamı', 'Başlangıçta yalnızca Türkiye’ye gönderim planlanıyor. Gönderiler Sakarya veya Kütahya’dan çıkabilir.'],
-      ['Kargo ücreti ve teslim süresi', 'Siparişler ortalama 1–2 iş günü içinde kargoya verilir. Kargo firması ve taşıma süresi henüz belirlenmedi. Kargo bedelini ve ödenecek toplamı sipariş onayından önce göreceksiniz. Ürünler ve ek hizmetlerin toplamı 2.000 TL ve üzerindeyse kargo ücretsizdir. Bu tutarın altında kargo bedeli 119 TL’dir.'],
+      ['Kargo ücreti ve teslim süresi', 'Siparişler ortalama 1–2 iş günü içinde kargoya verilir. Gönderim için HepsiJET kullanılması planlanıyor. Taşıma süresi henüz belirlenmedi. Kargo bedelini ve ödenecek toplamı sipariş onayından önce göreceksiniz. Ürünler ve ek hizmetlerin toplamı 2.000 TL ve üzerindeyse kargo ücretsizdir. Bu tutarın altında kargo bedeli 119 TL’dir.'],
       ['İade adresi', 'Kirazpınar Mahallesi, Mohaç Caddesi, Bina No: 9, Daire No: 9, Merkez / Kütahya. İade için öngörülen taşıyıcı HepsiJET’tir.'],
       ['Kartla ödeme', 'Mağaza şu anda önizlemededir. Satış açıldığında kartla tek çekim ödeme için PayTR kullanılması planlanıyor. Kart bilgilerinizi yalnız ödeme ekranına girin. Sipariş notuna veya WhatsApp mesajına kart numarası ya da güvenlik kodu yazmayın.'],
       ['Size özel tasarım', 'Kişiselleştirme gerektiren ürünlerde son tasarımın üretimden önce onayınıza sunulması planlanıyor. Tasarım hazırlığı ile kargo süresi ayrı ayrı belirtilecek.'],
@@ -87,7 +87,7 @@ export const infoPages = {
     title: 'KVKK aydınlatma metni', label: 'İletişim, kişiselleştirme ve siparişlerde kullanılan bilgiler.', legal: true,
     intro: 'Bu taslak, bugün açık olan iletişim kanalını ve satış açıldığında sipariş için kullanılacak bilgileri açıklar.',
     sections: [
-      ['Veri sorumlusu', 'Veri sorumlusu Adem Şahinkaya’dır. Adres: Güneşler Yeni Mahallesi, Ankara Caddesi No: 263, Adapazarı / Sakarya. KEP: adem.sahinkaya@hs01.kep.tr.'],
+      ['Veri sorumlusu', 'Veri sorumlusu Adem Şahinkaya’dır. Adres: Güneşler Yeni Mahallesi, Ankara Caddesi No: 263, Adapazarı / Sakarya. E-posta: berat.sahinkaya5@gmail.com. KEP: adem.sahinkaya@hs01.kep.tr.'],
       ['Sorularınız ve destek talepleriniz', 'WhatsApp üzerinden bize yazdığınızda telefon numaranız, profilinizde görünen adınız ve mesajda paylaşmayı seçtiğiniz bilgiler bize ulaşır. Ürün veya teklif talebinizi yanıtlamak için gereken bilgiler, sözleşmenin kurulmasıyla doğrudan ilgili olduğu ölçüde KVKK madde 5/2-c kapsamında işlenir.'],
       ['Sipariş ve kişiselleştirme', 'Satış açıldığında sipariş formundan alınan ad, iletişim bilgileri, adres, ürün seçimi ve baskı içeriği kartı hazırlamak ve teslim etmek için kullanılır (KVKK madde 5/2-c). IBAN kartında kart üzerine yansıtılmasını istediğiniz hesap sahibi adı ve IBAN da kişiselleştirme içeriğidir. Basılan veya bağlantıyla açılan bilgileri kartı okutan kişiler görebilir.'],
       ['Ödeme, fatura ve başvurular', 'Ödeme sonucunu siparişle eşleştirmek için işlem referansı ve tutar kullanılır. Fatura için gereken kimlik, adres ve vergi bilgileri yasal yükümlülüklerin yerine getirilmesi amacıyla işlenir (madde 5/2-ç). Bir talebin veya uyuşmazlığın belgelenmesi için gereken kayıtlar bir hakkın kurulması, kullanılması veya korunması amacıyla işlenebilir (madde 5/2-e).'],
@@ -108,12 +108,12 @@ export const infoPages = {
     title: 'Mesafeli satış sözleşmesi', label: 'NFC ve QR kartları için tüketici satış koşulları.', legal: true,
     intro: 'Satıcı bilgileri ve satış süreçleri kesinleşmeden sözleşme tamamlanmış gibi sunulmuyor. Mevcut önizlemede sözleşme kabulü veya satış yapılmaz.',
     sections: [
-      ['Taraflar ve kapsam', 'Bu koşullar, NFCHane mağazasından tüketici olarak satın aldığınız kartların hazırlanmasını ve teslimini kapsar. NFCHane mağazanın markasıdır. Satıcı Adem Şahinkaya’dır. İşletme adresi Güneşler Yeni Mahallesi, Ankara Caddesi No: 263, Adapazarı / Sakarya. KEP: adem.sahinkaya@hs01.kep.tr. Telefon: +90 551 195 63 12.'],
+      ['Taraflar ve kapsam', 'Bu koşullar, NFCHane mağazasından tüketici olarak satın aldığınız kartların hazırlanmasını ve teslimini kapsar. NFCHane mağazanın markasıdır. Satıcı Adem Şahinkaya’dır. İşletme adresi Güneşler Yeni Mahallesi, Ankara Caddesi No: 263, Adapazarı / Sakarya. E-posta: berat.sahinkaya5@gmail.com. KEP: adem.sahinkaya@hs01.kep.tr. Telefon: +90 551 195 63 12.'],
       ['Ürün, bedel ve ödeme', 'Okutma yöntemi, bağlantı türü, adet ve kişiselleştirme bilgileri sipariş özetinde belirtilir. Vergiler dâhil ürün bedelini, kargo ücretini ve ödenecek toplamı siparişi onaylamadan önce görürsünüz.'],
       ['İşletme adına alım', 'Bir kafenin masaları için menü kartı alması gibi ticari veya mesleki amaçlı siparişlerde, bu sayfadaki tüketiciye özgü yasal cayma hükümleri kendiliğinden uygulanmaz. İşletme siparişine sunulan iade koşulları siparişten önce ayrıca belirtilir.'],
       ['Hazırlık ve teslimat', 'Satıcı kartları siparişinizdeki özelliklere göre hazırlar ve bildirilen süre içinde belirttiğiniz adrese teslim eder. Sipariş öncesinde kartın hazırlanıp kargoya verilme süresi ile taşıyıcının tahmini teslim süresi ayrı gösterilir.'],
       ...returnTerms,
-      ['Cayma bildirimi ve geri ödeme', 'Cayma kararınızı süre içinde satıcıya yazılı olarak veya e-posta gibi saklanabilir bir yolla bildirebilirsiniz. Sipariş numaranızı ve hangi kartı iade ettiğinizi belirtmeniz işlemi kolaylaştırır. İade adresi: Kirazpınar Mahallesi, Mohaç Caddesi, Bina No: 9, Daire No: 9, Merkez / Kütahya. İade için öngörülen taşıyıcı HepsiJET’tir. Geri ödeme süresi, belirtilen taşıyıcıya kartı verdiğiniz gün, farklı bir taşıyıcı kullandıysanız kartın satıcıya ulaştığı gün başlar. Teslimden önce cayarsanız süre bildiriminizle başlar. Cayma kapsamındaki ödemeler, uygulanabilir teslimat giderleriyle birlikte 14 gün içinde kullandığınız ödeme aracına uygun şekilde, tek seferde ve masrafsız iade edilir.'],
+      ['Cayma bildirimi ve geri ödeme', 'Cayma kararınızı süre içinde satıcıya yazılı olarak veya berat.sahinkaya5@gmail.com adresine e-posta göndererek bildirebilirsiniz. Sipariş numaranızı ve hangi kartı iade ettiğinizi belirtmeniz işlemi kolaylaştırır. İade adresi: Kirazpınar Mahallesi, Mohaç Caddesi, Bina No: 9, Daire No: 9, Merkez / Kütahya. İade için öngörülen taşıyıcı HepsiJET’tir. Geri ödeme süresi, belirtilen taşıyıcıya kartı verdiğiniz gün, farklı bir taşıyıcı kullandıysanız kartın satıcıya ulaştığı gün başlar. Teslimden önce cayarsanız süre bildiriminizle başlar. Cayma kapsamındaki ödemeler, uygulanabilir teslimat giderleriyle birlikte 14 gün içinde kullandığınız ödeme aracına uygun şekilde, tek seferde ve masrafsız iade edilir.'],
       ['Uyuşmazlık başvuruları', 'Uyuşmazlık hâlinde, geçerli parasal sınıra göre yerleşim yerinizdeki veya işlemin yapıldığı yerdeki tüketici hakem heyetine ya da ilgili dava şartları çerçevesinde tüketici mahkemesine başvurabilirsiniz.'],
     ],
   },
