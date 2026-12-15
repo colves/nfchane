@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { infoPages, infoPageFromPath } from '../src/info-pages.js';
 import { infoHtml } from '../scripts/info-html.mjs';
+import { indexablePaths } from '../scripts/site-meta.mjs';
 
 const template = await readFile(new URL('../bilgi/index.html', import.meta.url), 'utf8');
 
@@ -45,7 +46,7 @@ test('legal preparation pages do not request acceptance or collect personal data
     const html = infoHtml(template, slug);
     assert.equal((html.match(/<h1>/g) ?? []).length, 1);
     assert.doesNotMatch(html, /<(form|input|iframe)\b/);
-    if (page.guideProduct) assert.doesNotMatch(html, /noindex,nofollow/);
+    if (indexablePaths.includes(`/bilgi/${slug}/`)) assert.doesNotMatch(html, /noindex,nofollow/);
     else assert.match(html, /noindex,nofollow/);
     if (page.legal) assert.match(html, /Henüz yürürlükte olan bir metin değil/);
   }

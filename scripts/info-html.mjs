@@ -7,7 +7,7 @@ export function infoHtml(template, slug = 'index') {
   if (!title) throw new Error('Bilinmeyen bilgi sayfası');
   let html = template.replace(/<title>[^<]*<\/title>/, `<title>${title} — nfchane</title>`)
     .replace(/<main id="main"[^>]*>[\s\S]*?<\/main>/, () => `<main id="main" class="container info-main">${renderInfoContent(slug)}</main>`);
-  if (infoPages[slug]?.guideProduct) {
+  if (infoPages[slug]) {
     html = html.replace(/<meta name="description" content="[^"]*"\s*\/?\s*>/,
       () => `<meta name="description" content="${escapeAttribute(infoPages[slug].intro)}" />`);
   }

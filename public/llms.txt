@@ -1,0 +1,19 @@
+# NFCHane
+
+> NFCHane, işletmelerin bağlantılarını paylaşmak için NFC ve QR kartları hazırlayan bir mağazadır.
+
+Kart seçenekleri arasında yalnız NFC ve QR + NFC bulunur. QR + NFC kartlarında sabit veya dinamik bağlantı seçenekleri sunulur. Dijital menü kartları sipariş üzerine hazırlanır.
+
+## Kartlar
+- [Tüm kartlar](https://nfchane.com/#urunler)
+- [Google yorum kartı](https://nfchane.com/urun/google-yorum-karti/)
+- [Dijital menü kartı](https://nfchane.com/urun/dijital-menu-karti/)
+
+## Bilgi ve destek
+- [Yardım ve bilgi](https://nfchane.com/bilgi/)
+- [Google yorum kartı kullanım rehberi](https://nfchane.com/bilgi/google-yorum-karti-nasil-kullanilir/)
+- [QR menü kartı kullanım rehberi](https://nfchane.com/bilgi/qr-menu-karti-nasil-kullanilir/)
+- [Teslimat ve iade](https://nfchane.com/bilgi/teslimat-iade/)
+- [İletişim](https://nfchane.com/bilgi/iletisim/)
+
+Fiyatlar, hizmet kapsamı ve satış durumu için ilgili sayfalardaki güncel bilgiler esas alınmalıdır.

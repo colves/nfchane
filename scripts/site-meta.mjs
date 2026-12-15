@@ -4,6 +4,10 @@ import { infoPages } from '../src/info-pages.js';
 export const primaryOrigin='https://nfchane.com';
 export const indexablePaths = [
   '/',
+  '/bilgi/',
+  '/bilgi/iletisim/',
+  '/bilgi/hakkimizda/',
+  '/bilgi/teslimat-iade/',
   ...Object.values(productPages).map(({ slug }) => `/urun/${slug}/`),
   ...Object.entries(infoPages).filter(([, page]) => page.guideProduct).map(([slug]) => `/bilgi/${slug}/`),
 ];

@@ -6,6 +6,7 @@ import { renderCardMedia } from './product-media.js';
 import { renderCatalogCards } from './catalog.js';
 import { icon } from './icons.js';
 import '@fontsource-variable/manrope';
+import './navigation.css';
 import './readability.css';
 import './brand.css';
 import './product-pages.css';
@@ -232,13 +233,17 @@ function setMenuOpen(open) {
 }
 mobileMenuButton.addEventListener('click', () => setMenuOpen(mobileNav.hidden));
 document.addEventListener('click', event => {
-  if (!mobileNav.hidden && !mobileMenuButton.contains(event.target)) setMenuOpen(false);
+  if (!mobileNav.hidden && (!mobileNav.contains(event.target) || event.target.closest('a')) && !mobileMenuButton.contains(event.target)) setMenuOpen(false);
+  const menu = document.querySelector('.nav-more');
+  if (menu?.open && !menu.contains(event.target)) menu.open = false;
 });
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !mobileNav.hidden) {
     setMenuOpen(false);
     mobileMenuButton.focus();
   }
+  const menu = document.querySelector('.nav-more');
+  if (event.key === 'Escape' && menu?.open) { menu.open = false; menu.querySelector('summary').focus(); }
 });
 matchMedia('(max-width: 820px)').addEventListener('change', () => setMenuOpen(false));
 document.querySelectorAll('dialog').forEach(dialog => {
