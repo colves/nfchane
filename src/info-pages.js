@@ -3,6 +3,7 @@ const returnTerms = [
   ['Kişiye özel baskılı kartlar', 'İsteğiniz veya kişisel ihtiyaçlarınız doğrultusunda özel olarak hazırlanan ürünlerde Mesafeli Sözleşmeler Yönetmeliği’nin 15/1-b maddesi kapsamında cayma hakkı istisnası uygulanabilir.'],
   ['Dinamik kartlarda cayma hakkı', 'Dinamik kart için teslimden önce veya kartı sizin ya da belirlediğiniz kişinin teslim aldığı tarihten itibaren 14 gün içinde, gerekçe göstermeden ve cezai şart ödemeden cayabilirsiniz. Karma siparişlerde her karta kendi koşulu uygulanır.'],
   ['Dinamik kartın geri gönderimi', 'Tüketici olarak cayma bildiriminizi ilettikten sonra kartı 14 gün içinde geri gönderin. Ön bilgilendirmede belirtilen taşıyıcıyla yapılan iadede gönderim masrafını satıcı karşılar. İade için taşıyıcı belirtilmemişse seçtiğiniz kargoyla gönderimin masrafı da size ait değildir.'],
+  ['Hasarlı teslimat', 'Paketiniz veya ürününüz hasarlıysa mümkünse teslimat görevlisiyle hasar tutanağı düzenleyin ve ürün ile ambalajın fotoğraflarını bize iletin. Tutanak düzenlenmemiş olması başvurunuzu iletmenize engel değildir. İletişim: berat.sahinkaya5@gmail.com veya +90 551 195 63 12.'],
   ['Ayıplı ürünler', 'Her iki modelde de ayıplı mala ilişkin yasal haklarınız saklıdır. Doğru ilettiğiniz bağlantının yanlış basılması, teslimde kırık pleksi veya vaat edildiği gibi çalışmayan NFC buna örnektir. Kanundaki koşullara göre sözleşmeden dönme, bedelde indirim, ücretsiz onarım veya ayıpsız ürünle değişim talep edebilirsiniz.'],
 ];
 
@@ -64,10 +65,11 @@ export const infoPages = {
   },
   'teslimat-iade': {
     title: 'Teslimat ve iade', label: 'Siparişten önce bilmeniz gerekenler.',
-    intro: 'Kargo ve üretim koşulları hazırlanıyor. Şu anda sipariş veya ödeme alınmıyor.',
+    intro: 'Sipariş, gönderim ve iade koşulları hakkında bilgi alabilirsiniz. Şu anda sipariş ve ödeme alınmıyor.',
     sections: [
       ['Gönderim kapsamı', 'Başlangıçta yalnızca Türkiye’ye gönderim planlanıyor. Gönderiler Sakarya veya Kütahya’dan çıkabilir.'],
       ['Kargo ücreti ve teslim süresi', 'Siparişler ortalama 1–2 iş günü içinde kargoya verilir. Gönderim için HepsiJET kullanılması planlanıyor. Taşıma süresi henüz belirlenmedi. Kargo bedelini ve ödenecek toplamı sipariş onayından önce göreceksiniz. Ürünler ve ek hizmetlerin toplamı 2.000 TL ve üzerindeyse kargo ücretsizdir. Bu tutarın altında kargo bedeli 119 TL’dir.'],
+      ['Sipariş iptali', 'Siparişinizle ilgili iptal talebinizi teslimden önce berat.sahinkaya5@gmail.com adresine veya +90 551 195 63 12 numarasına iletebilirsiniz. Tüketicinin yasal cayma hakları saklıdır.'],
       ['İade adresi', 'Kirazpınar Mahallesi, Mohaç Caddesi, Bina No: 9, Daire No: 9, Merkez / Kütahya. İade için öngörülen taşıyıcı HepsiJET’tir.'],
       ['Kartla ödeme', 'Mağaza şu anda önizlemededir. Satış açıldığında kartla tek çekim ödeme için PayTR kullanılması planlanıyor. Kart bilgilerinizi yalnız ödeme ekranına girin. Sipariş notuna veya WhatsApp mesajına kart numarası ya da güvenlik kodu yazmayın.'],
       ['Size özel tasarım', 'Kişiselleştirme gerektiren ürünlerde son tasarımın üretimden önce onayınıza sunulması planlanıyor. Tasarım hazırlığı ile kargo süresi ayrı ayrı belirtilecek.'],
@@ -106,7 +108,7 @@ export const infoPages = {
   },
   'mesafeli-satis': {
     title: 'Mesafeli satış sözleşmesi', label: 'NFC ve QR kartları için tüketici satış koşulları.', legal: true,
-    intro: 'Satıcı bilgileri ve satış süreçleri kesinleşmeden sözleşme tamamlanmış gibi sunulmuyor. Mevcut önizlemede sözleşme kabulü veya satış yapılmaz.',
+    intro: 'NFCHane kartlarına ilişkin satış ve teslimat koşulları aşağıdadır. Şu anda gerçek sipariş ve ödeme alınmıyor.',
     sections: [
       ['Taraflar ve kapsam', 'Bu koşullar, NFCHane mağazasından tüketici olarak satın aldığınız kartların hazırlanmasını ve teslimini kapsar. NFCHane mağazanın markasıdır. Satıcı Adem Şahinkaya’dır. İşletme adresi Güneşler Yeni Mahallesi, Ankara Caddesi No: 263, Adapazarı / Sakarya. E-posta: berat.sahinkaya5@gmail.com. KEP: adem.sahinkaya@hs01.kep.tr. Telefon: +90 551 195 63 12.'],
       ['Ürün, bedel ve ödeme', 'Okutma yöntemi, bağlantı türü, adet ve kişiselleştirme bilgileri sipariş özetinde belirtilir. Vergiler dâhil ürün bedelini, kargo ücretini ve ödenecek toplamı siparişi onaylamadan önce görürsünüz.'],
