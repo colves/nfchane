@@ -31,8 +31,8 @@ test('approved card prices apply the optional address-change package per physica
   assert.equal(cardUnitMinor(dynamic),40000);
   assert.equal(cardSubtotalMinor([fixed,dynamic]),115000);
   assert.equal(dynamicQrChangeLimit,3);
-  assert.equal(shippingPreview(cardSubtotalMinor([makeSelection("google",{quantity:3})])),"Ücretsiz");
-  assert.equal(shippingPreview(99999),"Satış açılmadan önce açıklanacak");
+  assert.equal(shippingPreview(cardSubtotalMinor([makeSelection("google",{quantity:3})])),"119 TL");
+  assert.equal(shippingPreview(149999),"119 TL");
 });
 test('different connection types remain separate cart lines; identical choices merge', () => {
   const first = makeSelection('google', { connection: 'hybrid', linkType: 'dynamic', quantity: 2 });
@@ -70,7 +70,7 @@ test('active methods survive cart restore and shipping includes optional packs',
   assert.deepEqual(restoreCart(JSON.stringify(selections)),selections);
   assert.throws(()=>makeSelection('google',{connection:'qr'}));
   assert.throws(()=>makeSelection('google',{linkType:'static',changePack:true}));
-  assert.equal(shippingPreview(100000),'Ücretsiz');
-  assert.notEqual(shippingPreview(99999),'Ücretsiz');
-  assert.equal(shippingPreview(cardSubtotalMinor(selections.slice(0,3))),'Ücretsiz');
+  assert.equal(shippingPreview(150000),'Ücretsiz');
+  assert.notEqual(shippingPreview(149999),'Ücretsiz');
+  assert.equal(shippingPreview(cardSubtotalMinor(selections.slice(0,3))),'119 TL');
 });
