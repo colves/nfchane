@@ -1,6 +1,6 @@
 // Public preview information only: no customer records or unapproved contract text.
 const returnTerms = [
-  ['Sabit bağlantılı, özel baskılı kartlar', 'Bu kartları siparişte verdiğiniz bağlantı veya tasarıma göre özel olarak basarız. Bu şekilde hazırlanan kartlarda Mesafeli Sözleşmeler Yönetmeliği’nin 15/1-b maddesi uyarınca cayma hakkı istisnası uygulanır.'],
+  ['Kişiye özel baskılı kartlar', 'İsteğiniz veya kişisel ihtiyaçlarınız doğrultusunda özel olarak hazırlanan ürünlerde Mesafeli Sözleşmeler Yönetmeliği’nin 15/1-b maddesi kapsamında cayma hakkı istisnası uygulanabilir.'],
   ['Dinamik kartlarda cayma hakkı', 'Dinamik kart için teslimden önce veya kartı sizin ya da belirlediğiniz kişinin teslim aldığı tarihten itibaren 14 gün içinde, gerekçe göstermeden ve cezai şart ödemeden cayabilirsiniz. Karma siparişlerde her karta kendi koşulu uygulanır.'],
   ['Dinamik kartın geri gönderimi', 'Tüketici olarak cayma bildiriminizi ilettikten sonra kartı 14 gün içinde geri gönderin. Ön bilgilendirmede belirtilen taşıyıcıyla yapılan iadede gönderim masrafını satıcı karşılar. İade için taşıyıcı belirtilmemişse seçtiğiniz kargoyla gönderimin masrafı da size ait değildir.'],
   ['Ayıplı ürünler', 'Her iki modelde de ayıplı mala ilişkin yasal haklarınız saklıdır. Doğru ilettiğiniz bağlantının yanlış basılması, teslimde kırık pleksi veya vaat edildiği gibi çalışmayan NFC buna örnektir. Kanundaki koşullara göre sözleşmeden dönme, bedelde indirim, ücretsiz onarım veya ayıpsız ürünle değişim talep edebilirsiniz.'],
@@ -31,9 +31,9 @@ export const infoPages = {
   },
   'isletme-bilgileri': {
     title: 'İşletme bilgileri', label: 'Marka ve yasal satıcı bilgileri.', legal: true,
-    intro: 'NFCHane mağaza markasıdır. Satıcı bilgileri resmî belgelerle doğrulandıktan sonra burada yayımlanacak.',
+    intro: 'NFCHane mağaza markasıdır. Satıcı Adem Şahinkaya’dır.',
     sections: [
-      ['Satıcı ve iletişim', 'Resmî unvan, işletme adresi, kayıt bilgileri ve KEP adresi satış öncesinde eklenecek. Kartlar hakkında mevcut iletişim kanalımızdan bilgi alabilirsiniz.'],
+      ['Satıcı ve iletişim', 'Satıcı: Adem Şahinkaya. İşletme adresi: Güneşler Yeni Mahallesi, Ankara Caddesi No: 263, Adapazarı / Sakarya. KEP: adem.sahinkaya@hs01.kep.tr. Telefon: +90 551 195 63 12.'],
       ['Mağazanın durumu', 'Mağaza önizlemededir. Bu aşamada sipariş veya ödeme alınmaz.'],
     ],
   },
@@ -59,7 +59,7 @@ export const infoPages = {
     sections: [
       ['WhatsApp ile görüşün', 'İletişim numaramız +90 551 195 63 12. Bağlantı WhatsApp’ı açar; mesajı kontrol edip kendiniz gönderirsiniz.'],
       ['Daha hızlı yardımcı olabilmemiz için', 'İlgilendiğiniz kartı, yaklaşık adedi ve hazır bir bağlantınız olup olmadığını belirtmeniz yeterli. Özel tasarım düşünüyorsanız ihtiyacınızı kısaca anlatabilirsiniz.'],
-      ['İşletme iletişim bilgileri', 'Satıcı unvanı, işletme adresi ve destek e-posta adresi satış başlamadan önce bu sayfaya eklenecek. Yanıt süresi henüz belirlenmedi.'],
+      ['İşletme iletişim bilgileri', 'Satıcı: Adem Şahinkaya. İşletme adresi: Güneşler Yeni Mahallesi, Ankara Caddesi No: 263, Adapazarı / Sakarya. KEP: adem.sahinkaya@hs01.kep.tr. Telefon: +90 551 195 63 12.'],
     ],
   },
   'teslimat-iade': {
@@ -67,7 +67,8 @@ export const infoPages = {
     intro: 'Kargo ve üretim koşulları hazırlanıyor. Şu anda sipariş veya ödeme alınmıyor.',
     sections: [
       ['Gönderim kapsamı', 'Başlangıçta yalnızca Türkiye’ye gönderim planlanıyor. Gönderiler Sakarya veya Kütahya’dan çıkabilir.'],
-      ['Kargo ücreti ve teslim süresi', 'Kargo firması ve hazırlık süresi henüz belirlenmedi. Kartın baskı ve hazırlık süresi ile kargoya verildikten sonraki tahmini taşıma süresi ayrı belirtilecek. Kargo bedelini ve ödenecek toplamı sipariş onayından önce göreceksiniz. Ürünler ve ek hizmetlerin toplamı 2.000 TL ve üzerindeyse kargo ücretsizdir. Bu tutarın altında kargo bedeli 119 TL’dir.'],
+      ['Kargo ücreti ve teslim süresi', 'Siparişler ortalama 1–2 iş günü içinde kargoya verilir. Kargo firması ve taşıma süresi henüz belirlenmedi. Kargo bedelini ve ödenecek toplamı sipariş onayından önce göreceksiniz. Ürünler ve ek hizmetlerin toplamı 2.000 TL ve üzerindeyse kargo ücretsizdir. Bu tutarın altında kargo bedeli 119 TL’dir.'],
+      ['İade adresi', 'Kirazpınar Mahallesi, Mohaç Caddesi, Bina No: 9, Daire No: 9, Merkez / Kütahya. İade taşıyıcısı sipariş öncesinde bildirilecektir.'],
       ['Kartla ödeme', 'Mağaza şu anda önizlemededir. Satış açıldığında kartla tek çekim ödeme için PayTR kullanılması planlanıyor. Kart bilgilerinizi yalnız ödeme ekranına girin. Sipariş notuna veya WhatsApp mesajına kart numarası ya da güvenlik kodu yazmayın.'],
       ['Size özel tasarım', 'Kişiselleştirme gerektiren ürünlerde son tasarımın üretimden önce onayınıza sunulması planlanıyor. Tasarım hazırlığı ile kargo süresi ayrı ayrı belirtilecek.'],
       ...returnTerms,
@@ -86,12 +87,12 @@ export const infoPages = {
     title: 'KVKK aydınlatma metni', label: 'İletişim, kişiselleştirme ve siparişlerde kullanılan bilgiler.', legal: true,
     intro: 'Bu taslak, bugün açık olan iletişim kanalını ve satış açıldığında sipariş için kullanılacak bilgileri açıklar.',
     sections: [
-      ['Veri sorumlusu', 'İşletmenin ticari unvanı, adresi ve kişisel veri başvuru kanalı henüz bu sayfaya eklenmedi.'],
+      ['Veri sorumlusu', 'Veri sorumlusu Adem Şahinkaya’dır. Adres: Güneşler Yeni Mahallesi, Ankara Caddesi No: 263, Adapazarı / Sakarya. KEP: adem.sahinkaya@hs01.kep.tr.'],
       ['Sorularınız ve destek talepleriniz', 'WhatsApp üzerinden bize yazdığınızda telefon numaranız, profilinizde görünen adınız ve mesajda paylaşmayı seçtiğiniz bilgiler bize ulaşır. Ürün veya teklif talebinizi yanıtlamak için gereken bilgiler, sözleşmenin kurulmasıyla doğrudan ilgili olduğu ölçüde KVKK madde 5/2-c kapsamında işlenir.'],
       ['Sipariş ve kişiselleştirme', 'Satış açıldığında sipariş formundan alınan ad, iletişim bilgileri, adres, ürün seçimi ve baskı içeriği kartı hazırlamak ve teslim etmek için kullanılır (KVKK madde 5/2-c). IBAN kartında kart üzerine yansıtılmasını istediğiniz hesap sahibi adı ve IBAN da kişiselleştirme içeriğidir. Basılan veya bağlantıyla açılan bilgileri kartı okutan kişiler görebilir.'],
       ['Ödeme, fatura ve başvurular', 'Ödeme sonucunu siparişle eşleştirmek için işlem referansı ve tutar kullanılır. Fatura için gereken kimlik, adres ve vergi bilgileri yasal yükümlülüklerin yerine getirilmesi amacıyla işlenir (madde 5/2-ç). Bir talebin veya uyuşmazlığın belgelenmesi için gereken kayıtlar bir hakkın kurulması, kullanılması veya korunması amacıyla işlenebilir (madde 5/2-e).'],
       ['Bilgiler kimlere ulaşır?', 'Planlanan satış sürecinde baskı hizmetini veren işletmeye basılacak içerik, taşıyıcıya teslimat ve iletişim bilgileri, ödeme kuruluşuna işlem için gereken bilgiler, muhasebe hizmeti verene fatura bilgileri iletilir. Site ve veri tabanı altyapısında Cloudflare ve Supabase kullanılır. Yurt dışına aktarımın kapsamı ve hukuki dayanağı nihai metinde açıklanacaktır.'],
-      ['Haklarınız ve başvuru', 'KVKK madde 11 uyarınca verilerinizin işlenip işlenmediğini, amacını ve yurt içinde veya dışında aktarıldığı kişileri öğrenebilir, yanlış verilerin düzeltilmesini ve kanuni şartlarda silinmesini veya yok edilmesini isteyebilirsiniz. Bu işlemlerin alıcılara bildirilmesini, yalnız otomatik analizden doğan aleyhinize bir sonuca itiraz etmeyi ve hukuka aykırı işleme nedeniyle uğradığınız zararın giderilmesini talep edebilirsiniz. Resmî başvuru adresi doğrulandığında burada yayımlanacaktır.'],
+      ['Haklarınız ve başvuru', 'KVKK madde 11 uyarınca verilerinizin işlenip işlenmediğini, amacını ve yurt içinde veya dışında aktarıldığı kişileri öğrenebilir, yanlış verilerin düzeltilmesini ve kanuni şartlarda silinmesini veya yok edilmesini isteyebilirsiniz. Bu işlemlerin alıcılara bildirilmesini, yalnız otomatik analizden doğan aleyhinize bir sonuca itiraz etmeyi ve hukuka aykırı işleme nedeniyle uğradığınız zararın giderilmesini talep edebilirsiniz. Başvurularınızı işletme adresine veya KEP adresine iletebilirsiniz.'],
     ],
   },
   cerez: {
@@ -107,12 +108,12 @@ export const infoPages = {
     title: 'Mesafeli satış sözleşmesi', label: 'NFC ve QR kartları için tüketici satış koşulları.', legal: true,
     intro: 'Satıcı bilgileri ve satış süreçleri kesinleşmeden sözleşme tamamlanmış gibi sunulmuyor. Mevcut önizlemede sözleşme kabulü veya satış yapılmaz.',
     sections: [
-      ['Taraflar ve kapsam', 'Bu koşullar, NFCHane mağazasından tüketici olarak satın aldığınız kartların hazırlanmasını ve teslimini kapsar. NFCHane mağazanın markasıdır. Satıcının resmî unvanı, adresi ve iletişim bilgileri satış açılmadan önce yayımlanacaktır.'],
+      ['Taraflar ve kapsam', 'Bu koşullar, NFCHane mağazasından tüketici olarak satın aldığınız kartların hazırlanmasını ve teslimini kapsar. NFCHane mağazanın markasıdır. Satıcı Adem Şahinkaya’dır. İşletme adresi Güneşler Yeni Mahallesi, Ankara Caddesi No: 263, Adapazarı / Sakarya. KEP: adem.sahinkaya@hs01.kep.tr. Telefon: +90 551 195 63 12.'],
       ['Ürün, bedel ve ödeme', 'Okutma yöntemi, bağlantı türü, adet ve kişiselleştirme bilgileri sipariş özetinde belirtilir. Vergiler dâhil ürün bedelini, kargo ücretini ve ödenecek toplamı siparişi onaylamadan önce görürsünüz.'],
       ['İşletme adına alım', 'Bir kafenin masaları için menü kartı alması gibi ticari veya mesleki amaçlı siparişlerde, bu sayfadaki tüketiciye özgü yasal cayma hükümleri kendiliğinden uygulanmaz. İşletme siparişine sunulan iade koşulları siparişten önce ayrıca belirtilir.'],
       ['Hazırlık ve teslimat', 'Satıcı kartları siparişinizdeki özelliklere göre hazırlar ve bildirilen süre içinde belirttiğiniz adrese teslim eder. Sipariş öncesinde kartın hazırlanıp kargoya verilme süresi ile taşıyıcının tahmini teslim süresi ayrı gösterilir.'],
       ...returnTerms,
-      ['Cayma bildirimi ve geri ödeme', 'Cayma kararınızı süre içinde satıcıya yazılı olarak veya e-posta gibi saklanabilir bir yolla bildirebilirsiniz. Sipariş numaranızı ve hangi kartı iade ettiğinizi belirtmeniz işlemi kolaylaştırır. İade adresi ve taşıyıcı sipariş öncesinde bildirilecektir. Geri ödeme süresi, belirtilen taşıyıcıya kartı verdiğiniz gün, farklı bir taşıyıcı kullandıysanız kartın satıcıya ulaştığı gün başlar. Teslimden önce cayarsanız süre bildiriminizle başlar. Cayma kapsamındaki ödemeler, uygulanabilir teslimat giderleriyle birlikte 14 gün içinde kullandığınız ödeme aracına uygun şekilde, tek seferde ve masrafsız iade edilir.'],
+      ['Cayma bildirimi ve geri ödeme', 'Cayma kararınızı süre içinde satıcıya yazılı olarak veya e-posta gibi saklanabilir bir yolla bildirebilirsiniz. Sipariş numaranızı ve hangi kartı iade ettiğinizi belirtmeniz işlemi kolaylaştırır. İade adresi: Kirazpınar Mahallesi, Mohaç Caddesi, Bina No: 9, Daire No: 9, Merkez / Kütahya. İade taşıyıcısı sipariş öncesinde bildirilecektir. Geri ödeme süresi, belirtilen taşıyıcıya kartı verdiğiniz gün, farklı bir taşıyıcı kullandıysanız kartın satıcıya ulaştığı gün başlar. Teslimden önce cayarsanız süre bildiriminizle başlar. Cayma kapsamındaki ödemeler, uygulanabilir teslimat giderleriyle birlikte 14 gün içinde kullandığınız ödeme aracına uygun şekilde, tek seferde ve masrafsız iade edilir.'],
       ['Uyuşmazlık başvuruları', 'Uyuşmazlık hâlinde, geçerli parasal sınıra göre yerleşim yerinizdeki veya işlemin yapıldığı yerdeki tüketici hakem heyetine ya da ilgili dava şartları çerçevesinde tüketici mahkemesine başvurabilirsiniz.'],
     ],
   },
