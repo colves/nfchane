@@ -146,7 +146,7 @@ export function renderInfoContent(slug = 'index') {
     return `<header class="info-intro"><h1>Yardım ve bilgi</h1></header>${groups.map(group =>
       `<section class="info-group" id="${group.id}"><h2>${group.title}</h2><div class="info-list">${group.keys.map(key => {
         const page = infoPages[key];
-        return `<a class="info-list-link" href="./${key}/"><span><strong>${page.title}</strong><small>${page.legal ? 'Taslak · Onay bekliyor' : page.label}</small></span><span aria-hidden="true">→</span></a>`;
+        return `<a class="info-list-link" href="./${key}/"><span><strong>${page.title}</strong><small>${page.label}</small></span><span aria-hidden="true">→</span></a>`;
       }).join('')}</div></section>`
     ).join('')}`;
   }
