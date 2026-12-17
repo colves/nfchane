@@ -72,12 +72,12 @@ function fixture({linked=false,orderStatus='awaiting_payment',isTest=true}={}) {
     if (data) headers['Content-Type']='application/json';
     return handleApi(new Request(origin+path,{headers,...(data?{method:'POST',body:JSON.stringify(data)}:{})}),env,fetcher);
   };
-  const callback = ({status='success',amount='1000',...edits}={}) => {
+  const callback = ({status='success',amount='1000',path='/api/paytr/callback',...edits}={}) => {
     const hash = createHmac('sha256','fixture-key')
       .update(reference+env.PAYTR_MERCHANT_SALT+status+amount).digest('base64');
     const body = new URLSearchParams({merchant_oid:reference,status,total_amount:amount,hash,
       payment_amount:amount,payment_type:'card',currency:'TL',test_mode:'1',...edits});
-    return handleApi(new Request(origin+'/api/paytr/test/callback',{method:'POST',body}),env,fetcher);
+    return handleApi(new Request(origin+path,{method:'POST',body}),env,fetcher);
   };
   return {env,admin,reference,requestKey,callback,providerCalls:()=>providerCalls,
     rejectProvider:()=>{providerRejects=true;}};
@@ -99,7 +99,9 @@ test('admin guest fixture sends a signed test-mode token request and processes c
   assert.equal((await f.callback({amount:'999'})).status,400);
   assert.equal((await f.callback({test_mode:'0'})).status,400);
   assert.equal((await (await f.admin(status)).json()).status,'pending');
-  const notifications = await Promise.all([f.callback(),f.callback()]);
+  const notifications = await Promise.all([
+    f.callback(), f.callback({path:'/api/paytr/test/callback'}),
+  ]);
   for (const reply of notifications) assert.equal(await reply.text(),'OK');
   assert.equal((await f.callback({status:'failed'})).status,400);
   const final=await (await f.admin(status)).json();

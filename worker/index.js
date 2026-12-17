@@ -80,7 +80,10 @@ export async function handleApi(request,env,fetcher=fetch){
         headers:{...security,'Content-Type':'text/html; charset=utf-8','X-Frame-Options':'SAMEORIGIN','Content-Security-Policy':"default-src 'none'; frame-ancestors 'self'; base-uri 'none'"},
       });
     }
-    if(path==='/api/paytr/test/callback'&&request.method==='POST'){
+    // PayTR has one notification URL per store. Keep the old URL working during
+    // the switch and route only to the existing test handler until live orders
+    // have a durable payment record of their own.
+    if(['/api/paytr/callback','/api/paytr/test/callback'].includes(path)&&request.method==='POST'){
       if(url.origin!==env.APP_ORIGIN||!paytrTestReady(env))throw new ApiError(423,'PayTR testi yapılandırılmadı.');
       if(!await acceptPaytrTestNotification(request,env))throw new ApiError(400,'PayTR test bildirimi doğrulanamadı.');
       return new Response('OK',{headers:{...security,'Content-Type':'text/plain; charset=utf-8'}});
