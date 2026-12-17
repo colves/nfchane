@@ -234,16 +234,12 @@ function setMenuOpen(open) {
 mobileMenuButton.addEventListener('click', () => setMenuOpen(mobileNav.hidden));
 document.addEventListener('click', event => {
   if (!mobileNav.hidden && (!mobileNav.contains(event.target) || event.target.closest('a')) && !mobileMenuButton.contains(event.target)) setMenuOpen(false);
-  const menu = document.querySelector('.nav-more');
-  if (menu?.open && !menu.contains(event.target)) menu.open = false;
 });
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !mobileNav.hidden) {
     setMenuOpen(false);
     mobileMenuButton.focus();
   }
-  const menu = document.querySelector('.nav-more');
-  if (event.key === 'Escape' && menu?.open) { menu.open = false; menu.querySelector('summary').focus(); }
 });
 matchMedia('(max-width: 820px)').addEventListener('change', () => setMenuOpen(false));
 document.querySelectorAll('dialog').forEach(dialog => {
