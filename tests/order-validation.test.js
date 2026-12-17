@@ -55,12 +55,14 @@ test('delivery and separate billing require a listed province and five trimmed a
   }
 });
 
-test('94 mm cards save only purchased changes and reject legacy connections', () => {
+test('94 mm dynamic cards require the included changes and reject legacy connections', () => {
   const input = orderFixture();
   Object.assign(input.items[0], { sizeCm: 9.4, connection: 'hybrid', linkType: 'dynamic', changePack: false });
+  assert.throws(() => validateOrder(input), /Güncel kart/);
+  input.items[0].changePack = true;
   const standard = validateOrder(input);
   assert.equal(standard.items[0].personalization.cardSizeMm, 94);
-  assert.equal(standard.items[0].personalization.qrChangeLimit, undefined);
+  assert.equal(standard.items[0].personalization.qrChangeLimit, 3);
   assert.deepEqual(validateOrder(standard), standard);
   input.items[0].changePack = true;
   assert.equal(validateOrder(input).items[0].personalization.qrChangeLimit, 3);

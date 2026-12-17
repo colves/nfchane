@@ -24,7 +24,7 @@ test('preview catalog never exposes a buyable or invented price', () => {
   assert.ok(products.every(p => p.price === null));
   assert.ok(products.every(p => !['wifi', 'kartvizit'].includes(p.id)));
 });
-test('approved card prices apply the optional address-change package per physical card', () => {
+test('approved card prices include the dynamic QR surcharge per physical card', () => {
   const fixed=makeSelection('google',{connection:'nfc',linkType:'dynamic',quantity:1});
   const dynamic=makeSelection('google',{connection:'hybrid',linkType:'dynamic',changePack:true,quantity:2});
   assert.equal(cardUnitMinor(fixed),35000);
@@ -65,8 +65,8 @@ test('cart quantity edits preserve immutability and bounds', () => {
   assert.throws(() => changeQuantity(cart, cart[0].key, 0));
 });
 
-test('active methods survive cart restore and shipping includes optional packs',()=>{
-  const selections=[{connection:'nfc'},{linkType:'static'},{changePack:true},{changePack:false}].map(o=>makeSelection('google',o));
+test('active methods survive cart restore and shipping includes the dynamic QR surcharge',()=>{
+  const selections=[{connection:'nfc'},{linkType:'static'},{linkType:'dynamic',changePack:false}].map(o=>makeSelection('google',o));
   assert.deepEqual(restoreCart(JSON.stringify(selections)),selections);
   assert.throws(()=>makeSelection('google',{connection:'qr'}));
   assert.throws(()=>makeSelection('google',{linkType:'static',changePack:true}));

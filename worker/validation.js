@@ -101,7 +101,7 @@ export function validateOrder(input) {
     if(item.connection==='qr' && p.lockNfc===true) fail('Yalnız QR kartta NFC kilidi seçilemez.');
     if(p.lockNfc===true) personalization.lockNfc=true;
     if(item.sizeCm===9.4){
-      if(!['hybrid','nfc'].includes(item.connection)||(item.changePack && item.linkType!=='dynamic')||item.productId==='menu'||typeof item.changePack!=='boolean') fail('Güncel kart seçeneklerini kontrol edin.');
+      if(!['hybrid','nfc'].includes(item.connection)||(item.changePack !== (item.linkType==='dynamic'))||item.productId==='menu'||typeof item.changePack!=='boolean') fail('Güncel kart seçeneklerini kontrol edin.');
       personalization.cardSizeMm=94;
       personalization.changePack=item.changePack;
     }

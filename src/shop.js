@@ -42,11 +42,12 @@ export function describeSelection(selection) {
 }
 export function validQuantity(n) { return Number.isInteger(n) && n >= 1 && n <= 1000; }
 export function makeSelection(productId, options = {}) {
-  const { connection = 'hybrid', linkType = 'dynamic', changePack = false, quantity = 1, menuType = 'link', size = '9.4x9.4', material = 'clear' } = options;
+  const { connection = 'hybrid', linkType = 'static', changePack: savedPack = false, quantity = 1, menuType = 'link', size = '9.4x9.4', material = 'clear' } = options;
   if (!products.some(p => p.id === productId) || !Object.hasOwn(connectionLabels, connection) || !Object.hasOwn(linkLabels, linkType) || !validQuantity(quantity) || (productId === 'menu' && !Object.hasOwn(menuLabels, menuType))) throw new Error('Ürün seçeneklerini ve 1–1000 arasındaki adedi kontrol edin.');
-  if (typeof changePack !== 'boolean' || (changePack && (connection !== 'hybrid' || linkType !== 'dynamic'))) throw new Error('Paket için Dinamik QR seçin.');
+  if (typeof savedPack !== 'boolean' || (savedPack && (connection !== 'hybrid' || linkType !== 'dynamic'))) throw new Error('Paket için Dinamik QR seçin.');
   const actualMenuType = productId === 'menu' ? menuType : null;
   const actualLinkType = connection === 'nfc' ? 'static' : linkType;
+  const changePack = actualLinkType === 'dynamic';
   if (!Object.hasOwn(sizeLabels, size) || !Object.hasOwn(materialLabels, material)) throw new Error('Boyut ve pleksi seçimini kontrol edin.');
   return { productId, connection, linkType: actualLinkType, changePack, quantity, size, material, menuType: actualMenuType, key: [productId, size, material, connection, actualLinkType, actualMenuType || '', changePack ? 'pack' : ''].join(':') };
 }

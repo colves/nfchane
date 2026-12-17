@@ -90,9 +90,9 @@ function openProduct(id) {
       lastMethod = connection;
     }
     const quantity = Number(form.elements.quantity.value);
-    document.querySelector('.detail-price strong').textContent = formatCardPrice(cardUnitMinor({changePack:form.elements.changePack.checked}));
+    document.querySelector('.detail-price strong').textContent = formatCardPrice(cardUnitMinor({changePack:!form.elements.changePack.disabled}));
     summary.textContent = Number.isInteger(quantity) && quantity > 0 && quantity <= 1000
-      ? quantity + ' adet · ' + formatCardPrice(cardUnitMinor({changePack:form.elements.changePack.checked}) * quantity)
+      ? quantity + ' adet · ' + formatCardPrice(cardUnitMinor({changePack:!form.elements.changePack.disabled}) * quantity)
       : 'Adedi kontrol edin';
   };
   form.addEventListener('input', sync);
