@@ -1,4 +1,4 @@
-import { cardUnitMinor,cardSubtotalMinor,dynamicQrChangeLimit,shippingPreview } from '../src/card-pricing.js';
+import { cardUnitMinor,cardSubtotalMinor,dynamicQrChangeLimit,shippingCostMinor,shippingPreview } from '../src/card-pricing.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { products, restoreCart, makeSelection, addToCart, changeQuantity, requiresQuote, isSafeUrl, connectionNote } from '../src/shop.js';
@@ -72,5 +72,8 @@ test('active methods survive cart restore and shipping includes the dynamic QR s
   assert.throws(()=>makeSelection('google',{linkType:'static',changePack:true}));
   assert.equal(shippingPreview(200000),'Ücretsiz');
   assert.notEqual(shippingPreview(199999),'Ücretsiz');
+  assert.equal(shippingCostMinor(35000),11900);
+  assert.equal(shippingCostMinor(199999),11900);
+  assert.equal(shippingCostMinor(200000),0);
   assert.equal(shippingPreview(cardSubtotalMinor(selections.slice(0,3))),'119 TL');
 });

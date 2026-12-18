@@ -2,7 +2,7 @@ import {bindTargets} from './order-targets.js';
 import './order-targets.css';
 import {provinces} from '../worker/provinces.js';
 import {api,esc,message} from './preparation.js';
-import {cardUnitMinor,cardSubtotalMinor,formatCardPrice,shippingPreview,freeShippingMinor} from './card-pricing.js';
+import {cardUnitMinor,cardSubtotalMinor,formatCardPrice,shippingPreview,shippingCostMinor} from './card-pricing.js';
 import {products,restoreCart,connectionLabels,linkLabels,menuLabels,contactUrl,sizeLabels} from './shop.js';
 import {renderCardMedia} from './product-media.js';
 import {validateOrder} from '../worker/validation.js';
@@ -24,7 +24,7 @@ document.querySelector('#order-summary').innerHTML=cart.map(item=>`<div><strong>
 document.querySelector('#order-items-total').textContent=cart.length?formatCardPrice(cardSubtotalMinor(cart)):'—';
 const subtotal=cardSubtotalMinor(cart);
 document.querySelector('#order-shipping').textContent=shippingPreview(subtotal);
-document.querySelector('#order-total').textContent=subtotal>=freeShippingMinor?formatCardPrice(subtotal):'Kargo ücreti belirlenince hesaplanacak';
+document.querySelector('#order-total').textContent=formatCardPrice(subtotal + shippingCostMinor(subtotal));
 }
 summary();
 const targets=cart.map((item,index)=>bindTargets(document.querySelector('[data-item-index="'+index+'"]'),item,index,()=>{

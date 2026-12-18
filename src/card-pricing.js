@@ -14,4 +14,8 @@ const formatter = new Intl.NumberFormat('tr-TR',{maximumFractionDigits:2});
 export const formatCardPrice = minor => `${formatter.format(minor/100)} TL`;
 
 export const freeShippingMinor = 200000;
-export const shippingPreview = subtotal => subtotal >= freeShippingMinor ? 'Ücretsiz' : '119 TL';
+export const shippingCostMinor = subtotal => subtotal >= freeShippingMinor ? 0 : 11900;
+export function shippingPreview(subtotal) {
+  const shipping = shippingCostMinor(subtotal);
+  return shipping ? formatCardPrice(shipping) : 'Ücretsiz';
+}
