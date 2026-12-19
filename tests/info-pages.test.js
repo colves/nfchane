@@ -48,7 +48,8 @@ test('legal preparation pages do not request acceptance or collect personal data
     assert.doesNotMatch(html, /<(form|input|iframe)\b/);
     if (indexablePaths.includes(`/bilgi/${slug}/`)) assert.doesNotMatch(html, /noindex,nofollow/);
     else assert.match(html, /noindex,nofollow/);
-    if (page.legal) assert.match(html, /Henüz yürürlükte olan bir metin değil/);
+    if (page.legal && !page.published) assert.match(html, /Henüz yürürlükte olan bir metin değil/);
+    if (page.published) assert.doesNotMatch(html, /Henüz yürürlükte olan bir metin değil/);
   }
 });
 

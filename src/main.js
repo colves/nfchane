@@ -32,6 +32,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const hydrate = (root = document) => root.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon); });
 const pageProduct = productIdFromPath(location.pathname);
 const homeBase = pageProduct ? '../../' : './';
+let liveCheckout = false;
 let cart = [];
 try { cart = restoreCart(sessionStorage.getItem('nfc-preview-cart')); } catch {}
 function saveCart() { try { sessionStorage.setItem('nfc-preview-cart', JSON.stringify(cart)); } catch {} }
@@ -139,10 +140,10 @@ function renderCart() {
     content.querySelector('[data-cart-browse]').addEventListener('click', () => document.querySelector('#cart-dialog').close());
     return;
   }
-  content.innerHTML = `<p class="cart-preview-note">Bu bir önizleme sepetidir; sipariş veya ödeme oluşturmaz.</p><div class="cart-items">${cart.map(item => {
+  content.innerHTML = `${liveCheckout ? "" : `<p class="cart-preview-note">Bu bir önizleme sepetidir; sipariş veya ödeme oluşturmaz.</p>`}<div class="cart-items">${cart.map(item => {
     const p = products.find(p => p.id === item.productId);
     return `<article class="cart-item"><div class="cart-thumb cart-product-photo">${cardMockup(p, { connection: item.connection, material: item.material, placement: 'cart' })}</div><div class="cart-item-info"><h3>${p.name}</h3><p>${connectionLabels[item.connection]} · ${linkLabels[item.linkType]}</p>${item.changePack ? "<p>3 QR adresi değişikliği paketi</p>" : ""}${item.menuType ? `<p>${menuLabels[item.menuType]}</p>` : ''}<span class="cart-item-price">${item.quantity} adet · ${formatCardPrice(cardUnitMinor(item)*item.quantity)}</span><div class="cart-item-actions"><label>Adet <input type="number" min="1" max="1000" step="1" value="${item.quantity}" data-cart-quantity="${item.key}" aria-label="${p.name} adedi"></label><button class="remove-item" data-remove="${item.key}" aria-label="${p.name} sepetten kaldır">${icon('trash')} Kaldır</button></div><p class="cart-line-error" role="status" hidden></p></div></article>`;
-  }).join('')}</div><div class="cart-summary"><div><span>Ürün toplamı</span><strong data-cart-subtotal>${formatCardPrice(cardSubtotalMinor(cart))}</strong></div><div><span>Kargo</span><span data-cart-shipping>${shippingPreview(cardSubtotalMinor(cart))}</span></div><p>Ek hizmetler dahil 2.000 TL ve üzeri siparişlerde kargo ücretsiz.</p><a class="button primary" href="${homeBase}hesabim/?devam=siparis">Sipariş hazırlığına devam et ${icon('arrow')}</a><button class="button disabled-purchase" disabled>Satın al · Satış henüz açık değil ${icon('shield')}</button></div><button class="button outline continue-shopping" data-close>Ürünleri incelemeye devam et</button>`;
+  }).join('')}</div><div class="cart-summary"><div><span>Ürün toplamı</span><strong data-cart-subtotal>${formatCardPrice(cardSubtotalMinor(cart))}</strong></div><div><span>Kargo</span><span data-cart-shipping>${shippingPreview(cardSubtotalMinor(cart))}</span></div><p>Ek hizmetler dahil 2.000 TL ve üzeri siparişlerde kargo ücretsiz.</p>${liveCheckout ? `<a class="button primary" href="${homeBase}siparis/?misafir=1">Siparişe devam et ${icon('arrow')}</a>` : `<a class="button primary" href="${homeBase}hesabim/?devam=siparis">Sipariş hazırlığına devam et ${icon('arrow')}</a><button class="button disabled-purchase" disabled>Satın al · Satış henüz açık değil ${icon('shield')}</button>`}</div><button class="button outline continue-shopping" data-close>Ürünleri incelemeye devam et</button>`;
   content.querySelectorAll('[data-remove]').forEach((button, index) => button.addEventListener('click', () => {
     cart = cart.filter(item => item.key !== button.dataset.remove);
     renderCart();
@@ -271,3 +272,10 @@ window.addEventListener('pageshow', event => {
 });
 window.addEventListener('hashchange', routeProduct);
 routeProduct();
+
+fetch("/api/status").then(response=>response.ok?response.json():null).then(status=>{
+  if (status?.salesEnabled !== true) return;
+  liveCheckout = true;
+  document.querySelectorAll(".preview-bar").forEach(bar=>bar.hidden=true);
+  renderCart();
+}).catch(()=>{});

@@ -1,8 +1,8 @@
 // Public preview information only: no customer records or unapproved contract text.
 const returnTerms = [
   ['Kişiye özel baskılı kartlar', 'İsteğiniz veya kişisel ihtiyaçlarınız doğrultusunda özel olarak hazırlanan ürünlerde Mesafeli Sözleşmeler Yönetmeliği’nin 15/1-b maddesi kapsamında cayma hakkı istisnası uygulanabilir.'],
-  ['Dinamik kartlarda cayma hakkı', 'Dinamik kart için teslimden önce veya kartı sizin ya da belirlediğiniz kişinin teslim aldığı tarihten itibaren 14 gün içinde, gerekçe göstermeden ve cezai şart ödemeden cayabilirsiniz. Karma siparişlerde her karta kendi koşulu uygulanır.'],
-  ['Dinamik kartın geri gönderimi', 'Tüketici olarak cayma bildiriminizi ilettikten sonra kartı 14 gün içinde geri gönderin. Ön bilgilendirmede belirtilen taşıyıcıyla yapılan iadede gönderim masrafını satıcı karşılar. İade için taşıyıcı belirtilmemişse seçtiğiniz kargoyla gönderimin masrafı da size ait değildir.'],
+  ['Standart kartlarda cayma hakkı', 'Standart kart için teslimden önce veya kartı sizin ya da belirlediğiniz kişinin teslim aldığı tarihten itibaren 14 gün içinde, gerekçe göstermeden ve cezai şart ödemeden cayabilirsiniz. Karma siparişlerde her karta kendi koşulu uygulanır.'],
+  ['Kartın geri gönderimi', 'Tüketici olarak cayma bildiriminizi ilettikten sonra kartı 14 gün içinde geri gönderin. Ön bilgilendirmede belirtilen taşıyıcıyla yapılan iadede gönderim masrafını satıcı karşılar. İade için taşıyıcı belirtilmemişse seçtiğiniz kargoyla gönderimin masrafı da size ait değildir.'],
   ['Hasarlı teslimat', 'Paketiniz veya ürününüz hasarlıysa mümkünse teslimat görevlisiyle hasar tutanağı düzenleyin ve ürün ile ambalajın fotoğraflarını bize iletin. Tutanak düzenlenmemiş olması başvurunuzu iletmenize engel değildir. İletişim: berat.sahinkaya5@gmail.com veya +90 551 195 63 12.'],
   ['Ayıplı ürünler', 'Her iki modelde de ayıplı mala ilişkin yasal haklarınız saklıdır. Doğru ilettiğiniz bağlantının yanlış basılması, teslimde kırık pleksi veya vaat edildiği gibi çalışmayan NFC buna örnektir. Kanundaki koşullara göre sözleşmeden dönme, bedelde indirim, ücretsiz onarım veya ayıpsız ürünle değişim talep edebilirsiniz.'],
 ];
@@ -35,7 +35,6 @@ export const infoPages = {
     intro: 'NFCHane mağaza markasıdır. Satıcı Adem Şahinkaya’dır.',
     sections: [
       ['Satıcı ve iletişim', 'Satıcı: Adem Şahinkaya. İşletme adresi: Güneşler Yeni Mahallesi, Ankara Caddesi No: 263, Adapazarı / Sakarya. E-posta: berat.sahinkaya5@gmail.com. KEP: adem.sahinkaya@hs01.kep.tr. Telefon: +90 551 195 63 12.'],
-      ['Mağazanın durumu', 'Mağaza önizlemededir. Bu aşamada sipariş veya ödeme alınmaz.'],
     ],
   },
   uyelik: {
@@ -51,7 +50,6 @@ export const infoPages = {
     intro: 'NFCHane, işletmelerin müşterilerini yorum sayfasına, dijital menüye ve diğer bağlantılarına yönlendirmesini sağlayan kartlar hazırlıyor.',
     sections: [
       ['Kartlar nasıl çalışır?', 'Telefonu NFC kartına yaklaştırarak veya QR kodu okutarak kartta tanımlı bağlantıyı açabilirsiniz.'],
-      ['Mağazanın durumu', 'Ürünleri önizleyebilir ve kart seçenekleri hakkında bize yazabilirsiniz. Satış ve ödeme hazırlıkları sürüyor.'],
     ],
   },
   iletisim: {
@@ -65,13 +63,13 @@ export const infoPages = {
   },
   'teslimat-iade': {
     title: 'Teslimat ve iade', label: 'Siparişten önce bilmeniz gerekenler.',
-    intro: 'Sipariş, gönderim ve iade koşulları hakkında bilgi alabilirsiniz. Şu anda sipariş ve ödeme alınmıyor.',
+    intro: 'Siparişler için gönderim süresi, kargo ücreti, iptal ve iade koşulları.',
     sections: [
       ['Gönderim kapsamı', 'Başlangıçta yalnızca Türkiye’ye gönderim planlanıyor. Gönderiler Sakarya veya Kütahya’dan çıkabilir.'],
       ['Kargo ücreti ve teslim süresi', 'Siparişler ortalama 1–2 iş günü içinde kargoya verilir. Gönderiler Navlungo Domestic üzerinden HepsiJET ile gönderilir. Taşıma süresi teslimat adresine göre değişebilir. Kargo bedelini ve ödenecek toplamı sipariş onayından önce göreceksiniz. Ürünler ve ek hizmetlerin toplamı 2.000 TL ve üzerindeyse kargo ücretsizdir. Bu tutarın altında kargo bedeli 119 TL’dir.'],
       ['Sipariş iptali', 'Siparişinizle ilgili iptal talebinizi teslimden önce berat.sahinkaya5@gmail.com adresine veya +90 551 195 63 12 numarasına iletebilirsiniz. Tüketicinin yasal cayma hakları saklıdır.'],
       ['İade adresi', 'Kirazpınar Mahallesi, Mohaç Caddesi, Bina No: 9, Daire No: 9, Merkez / Kütahya. İade için belirlenen taşıyıcı HepsiJET’tir.'],
-      ['Kartla ödeme', 'Mağaza şu anda önizlemededir. Satış açıldığında kartla tek çekim ödeme için PayTR kullanılması planlanıyor. Kart bilgilerinizi yalnız ödeme ekranına girin. Sipariş notuna veya WhatsApp mesajına kart numarası ya da güvenlik kodu yazmayın.'],
+      ['Kartla ödeme', 'Kartla tek çekim ödeme PayTR üzerinden yapılır. Kart bilgilerinizi yalnız PayTR ödeme ekranına girin.'],
       ['Size özel tasarım', 'Kişiselleştirme gerektiren ürünlerde son tasarımın üretimden önce onayınıza sunulması planlanıyor. Tasarım hazırlığı ile kargo süresi ayrı ayrı belirtilecek.'],
       ...returnTerms,
     ],
@@ -107,23 +105,23 @@ export const infoPages = {
     ],
   },
   'mesafeli-satis': {
-    title: 'Mesafeli satış sözleşmesi', label: 'NFC ve QR kartları için tüketici satış koşulları.', legal: true,
-    intro: 'NFCHane kartlarına ilişkin satış ve teslimat koşulları aşağıdadır. Şu anda gerçek sipariş ve ödeme alınmıyor.',
+    title: 'Mesafeli satış sözleşmesi', label: 'NFC ve QR kartları için tüketici satış koşulları.', legal: true, published: true,
+    intro: 'Alıcıya, ürünlere ve ödeme tutarına ait bilgiler sipariş özetine eklenir.',
     sections: [
       ['Taraflar ve kapsam', 'Bu koşullar, NFCHane mağazasından tüketici olarak satın aldığınız kartların hazırlanmasını ve teslimini kapsar. NFCHane mağazanın markasıdır. Satıcı Adem Şahinkaya’dır. İşletme adresi Güneşler Yeni Mahallesi, Ankara Caddesi No: 263, Adapazarı / Sakarya. E-posta: berat.sahinkaya5@gmail.com. KEP: adem.sahinkaya@hs01.kep.tr. Telefon: +90 551 195 63 12.'],
       ['Ürün, bedel ve ödeme', 'Okutma yöntemi, bağlantı türü, adet ve kişiselleştirme bilgileri sipariş özetinde belirtilir. Vergiler dâhil ürün bedelini, kargo ücretini ve ödenecek toplamı siparişi onaylamadan önce görürsünüz.'],
       ['İşletme adına alım', 'Bir kafenin masaları için menü kartı alması gibi ticari veya mesleki amaçlı siparişlerde, bu sayfadaki tüketiciye özgü yasal cayma hükümleri kendiliğinden uygulanmaz. İşletme siparişine sunulan iade koşulları siparişten önce ayrıca belirtilir.'],
-      ['Hazırlık ve teslimat', 'Satıcı kartları siparişinizdeki özelliklere göre hazırlar ve bildirilen süre içinde belirttiğiniz adrese teslim eder. Sipariş öncesinde kartın hazırlanıp kargoya verilme süresi ile taşıyıcının tahmini teslim süresi ayrı gösterilir.'],
+      ['Hazırlık ve teslimat', 'Siparişler ortalama 1–2 iş günü içinde Navlungo Domestic üzerinden HepsiJET’e verilir. Taşıma süresi teslimat adresine göre değişebilir.'],
       ...returnTerms,
       ['Cayma bildirimi ve geri ödeme', 'Cayma kararınızı süre içinde satıcıya yazılı olarak veya berat.sahinkaya5@gmail.com adresine e-posta göndererek bildirebilirsiniz. Sipariş numaranızı ve hangi kartı iade ettiğinizi belirtmeniz işlemi kolaylaştırır. İade adresi: Kirazpınar Mahallesi, Mohaç Caddesi, Bina No: 9, Daire No: 9, Merkez / Kütahya. İade için belirlenen taşıyıcı HepsiJET’tir. Geri ödeme süresi, belirtilen taşıyıcıya kartı verdiğiniz gün, farklı bir taşıyıcı kullandıysanız kartın satıcıya ulaştığı gün başlar. Teslimden önce cayarsanız süre bildiriminizle başlar. Cayma kapsamındaki ödemeler, uygulanabilir teslimat giderleriyle birlikte 14 gün içinde kullandığınız ödeme aracına uygun şekilde, tek seferde ve masrafsız iade edilir.'],
       ['Uyuşmazlık başvuruları', 'Uyuşmazlık hâlinde, geçerli parasal sınıra göre yerleşim yerinizdeki veya işlemin yapıldığı yerdeki tüketici hakem heyetine ya da ilgili dava şartları çerçevesinde tüketici mahkemesine başvurabilirsiniz.'],
     ],
   },
   'on-bilgilendirme': {
-    title: 'Ön bilgilendirme formu', label: 'Ödeme öncesinde tüm ayrıntılar.', legal: true,
-    intro: 'Satış açıldığında bu form seçtiğiniz ürün ve teslimat bilgileriyle hazırlanacak. Şu an gerçek siparişe ait bir form değildir.',
+    title: 'Ön bilgilendirme formu', label: 'Ödeme öncesinde tüm ayrıntılar.', legal: true, published: true,
+    intro: 'Siparişinize ait ürün, teslimat ve ödeme bilgileri onay ekranında bu koşullarla birlikte gösterilir.',
     sections: [
-      ['Ürün ve bedel', 'Ürünün temel özellikleri, seçilen seçenekler, adet ve vergiler dahil bedel sipariş verilerinden gösterilecek.'],
+      ['Ürün ve bedel', 'Ürün özellikleri, seçilen seçenekler, adet ve vergiler dahil bedel sipariş özetinde belirtilir.'],
       ['Teslimat ve diğer giderler', 'Türkiye içi gönderiler Navlungo Domestic üzerinden HepsiJET ile yapılır. Ürün ve ek hizmet toplamı 2.000 TL’nin altındaysa kargo 119 TL, bu tutar ve üzerindeyse ücretsizdir. Siparişe ait toplam tutar ve teslimat bilgileri ödeme öncesinde gösterilir.'],
       ['İade taşıyıcısı', 'İade için belirlenen taşıyıcı HepsiJET’tir. İade bildiriminizi destek e-posta adresine ilettiğinizde gönderim adımları paylaşılır.'],
       ...returnTerms,
@@ -155,5 +153,6 @@ export function renderInfoContent(slug = 'index') {
   }
   const page = infoPages[slug];
   if (!page) throw new Error('Bilinmeyen bilgi sayfası');
-  return `<nav class="info-breadcrumb" aria-label="Sayfa yolu"><a href="../">Yardım ve bilgi</a><span aria-hidden="true">/</span><span aria-current="page">${page.title}</span></nav><article class="info-article"><header class="info-intro"><p class="eyebrow">${page.legal ? 'METİN HAZIRLIĞI · ONAY BEKLİYOR' : 'YARDIM VE BİLGİLENDİRME'}</p><h1>${page.title}</h1><p class="info-lead">${page.label}</p><p>${page.intro}</p></header>${page.legal ? '<aside class="info-notice"><strong>Henüz yürürlükte olan bir metin değil.</strong><p>İşletme bilgileri ve gerekli danışman onayları tamamlandıktan sonra nihai metin yayımlanacak.</p></aside>' : ''}<div class="info-sections">${page.sections.map(([title, body]) => `<section><h2>${esc(title)}</h2><p>${esc(body)}</p></section>`).join('')}</div>${page.guideProduct ? `<a class="text-link info-contact" href="../urun/${page.guideProduct[0]}/">${page.guideProduct[1]} seçeneklerini inceleyin</a>` : ''}${slug === 'iletisim' ? '<a class="button primary info-contact" href="https://wa.me/905511956312" target="_blank" rel="noopener noreferrer">WhatsApp’ta görüşün <span aria-hidden="true">↗</span><span class="info-sr-only"> (yeni sekmede açılır)</span></a><p class="info-small">Lütfen kart bilgisi, şifre veya kimlik belgesi göndermeyin.</p>' : '<a class="text-link info-contact" href="../iletisim/">Sorunuz mu var? Bizimle görüşün <span aria-hidden="true">→</span></a>'}</article>`;
+  const draft = page.legal && !page.published;
+  return `<nav class="info-breadcrumb" aria-label="Sayfa yolu"><a href="../">Yardım ve bilgi</a><span aria-hidden="true">/</span><span aria-current="page">${page.title}</span></nav><article class="info-article"><header class="info-intro"><p class="eyebrow">${draft ? 'METİN HAZIRLIĞI · ONAY BEKLİYOR' : 'YARDIM VE BİLGİLENDİRME'}</p><h1>${page.title}</h1><p class="info-lead">${page.label}</p><p>${page.intro}</p></header>${draft ? '<aside class="info-notice"><strong>Henüz yürürlükte olan bir metin değil.</strong><p>İşletme bilgileri ve gerekli danışman onayları tamamlandıktan sonra nihai metin yayımlanacak.</p></aside>' : ''}<div class="info-sections">${page.sections.map(([title, body]) => `<section><h2>${esc(title)}</h2><p>${esc(body)}</p></section>`).join('')}</div>${page.guideProduct ? `<a class="text-link info-contact" href="../urun/${page.guideProduct[0]}/">${page.guideProduct[1]} seçeneklerini inceleyin</a>` : ''}${slug === 'iletisim' ? '<a class="button primary info-contact" href="https://wa.me/905511956312" target="_blank" rel="noopener noreferrer">WhatsApp’ta görüşün <span aria-hidden="true">↗</span><span class="info-sr-only"> (yeni sekmede açılır)</span></a><p class="info-small">Lütfen kart bilgisi, şifre veya kimlik belgesi göndermeyin.</p>' : '<a class="text-link info-contact" href="../iletisim/">Sorunuz mu var? Bizimle görüşün <span aria-hidden="true">→</span></a>'}</article>`;
 }

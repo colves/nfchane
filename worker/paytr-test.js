@@ -54,12 +54,19 @@ const keys = env => ({key:env.PAYTR_MERCHANT_KEY,salt:env.PAYTR_MERCHANT_SALT});
 
 export async function paytrTestToken(attempt, env, ip, fetcher) {
   const returnUrl = env.APP_ORIGIN + '/api/paytr/test/return';
+  return paytrFrameToken(attempt,env,ip,{
+    email:env.PAYTR_TEST_BUYER_EMAIL,name:'NFCHane Test Misafir',
+    address:'NFCHane test adresi, Sakarya, Türkiye',phone:'05000000000',
+  },returnUrl,true,fetcher);
+}
+
+export async function paytrFrameToken(attempt, env, ip, buyer, returnUrl, test, fetcher) {
   const form = new URLSearchParams({
-    merchant_id:env.PAYTR_MERCHANT_ID,user_ip:ip,merchant_oid:attempt.reference,email:env.PAYTR_TEST_BUYER_EMAIL,
+    merchant_id:env.PAYTR_MERCHANT_ID,user_ip:ip,merchant_oid:attempt.reference,email:buyer.email,
     payment_amount:String(attempt.amountMinor),
     user_basket:base64(encoder.encode(JSON.stringify(attempt.basket))),
-    no_installment:'1',max_installment:'0',currency:'TL',test_mode:'1',debug_on:'0',lang:'tr',
-    user_name:'NFCHane Test Misafir',user_address:'NFCHane test adresi, Sakarya, Türkiye',user_phone:'05000000000',
+    no_installment:'1',max_installment:'0',currency:'TL',test_mode:test?'1':'0',debug_on:'0',lang:'tr',
+    user_name:buyer.name,user_address:buyer.address,user_phone:buyer.phone,
     merchant_ok_url:returnUrl,merchant_fail_url:returnUrl,timeout_limit:'30',
   });
   const signedFields = ['merchant_id','user_ip','merchant_oid','email','payment_amount','user_basket',
@@ -75,19 +82,19 @@ export async function paytrTestToken(attempt, env, ip, fetcher) {
       body:form.toString(),redirect:'manual',signal:AbortSignal.timeout(12000),
     });
   } catch {
-    throw new PaytrTestError(502,'Worker, PayTR test servisine bağlantı kuramadı.');
+    throw new PaytrTestError(502,'PayTR servisine bağlantı kurulamadı.');
   }
   if (!response.ok) {
-    throw new PaytrTestError(502,`PayTR test servisi HTTP ${response.status} döndürdü.`);
+    throw new PaytrTestError(502,`PayTR servisi HTTP ${response.status} döndürdü.`);
   }
   let result;
   try {
     result = await response.json();
   } catch {
-    throw new PaytrTestError(502,'PayTR test servisi JSON yerine beklenmeyen bir yanıt döndürdü.');
+    throw new PaytrTestError(502,'PayTR servisi beklenmeyen bir yanıt döndürdü.');
   }
   if (result?.status !== 'success' || typeof result.token !== 'string' || !tokenPattern.test(result.token)) {
-    throw new PaytrTestError(502,'PayTR test ekranı açılamadı. Mağaza panelindeki entegrasyon ayarlarını kontrol edin.');
+    throw new PaytrTestError(502,'PayTR ödeme ekranı açılamadı.');
   }
   return result.token;
 }
@@ -130,7 +137,7 @@ export async function getPaytrTest(env, reference, owner) {
   return view((await attemptRequest(env,reference,'status',{owner})).attempt);
 }
 
-async function readNotification(request) {
+export async function readNotification(request) {
   if (request.headers.get('Content-Type')?.split(';')[0].toLowerCase() !== 'application/x-www-form-urlencoded' || !request.body) return null;
   const reader = request.body.getReader();
   const decoder = new TextDecoder();
@@ -148,8 +155,8 @@ async function readNotification(request) {
   return Object.fromEntries(params);
 }
 
-export async function acceptPaytrTestNotification(request, env) {
-  const fields = await readNotification(request);
+export async function acceptPaytrTestNotification(request, env, fields = null) {
+  fields ??= await readNotification(request);
   if (!fields || !referencePattern.test(fields.merchant_oid)
       || !await authenticatePaytrNotification(fields,keys(env))) return false;
   return (await attemptRequest(env,fields.merchant_oid,'notification',{fields})).accepted;

@@ -1,5 +1,13 @@
 # NFCHane satış belgeleri — iç inceleme taslağı
 
+## Canlı ödeme kurulumu
+
+1. Supabase üzerinde `202611250005_checkout_records` ve `202611250006_live_checkout` geçişlerini sırayla uygulayın. Bu geçişler tek başına satış açmaz.
+2. NFCHane Worker ayarlarına bu iş için oluşturulmuş Supabase anahtarını `SUPABASE_CHECKOUT_SECRET` olarak ekleyin. PayTR anahtarları ve bildirim adresi `/api/paytr/callback` mevcut ayarları kullanır.
+3. Sipariş belgelerini gönderecek alan adını Resend'de doğrulayın. Göndereni `ORDER_EMAIL_FROM`, gönderim anahtarını `ORDER_EMAIL_API_KEY` olarak kaydedin. Doğrulanmış bir ödeme için oluşturulan gönderim işi beş dakikada bir işlenir. Resend'de kabul edilen gönderiler veritabanında işaretlenir.
+4. Ürün ve kargo için muhasebenin teyit ettiği ortak KDV oranını `CHECKOUT_VAT_BASIS_POINTS` olarak girin (örn. %20 için 2000). Sipariş ve e-posta işleme süreçlerini kapsayan KVKK metniyle birlikte, gönderici kurulumu ve belge teslimini doğrulayın.
+5. Canlı uçtan uca doğrulama tamamlandığında `LIVE_CHECKOUT_ENABLED=true` ile yeni siparişleri açın. Geri almak için değeri kapatın. Önceden başlatılmış ödeme bildirimleri ve bekleyen belge gönderimleri işlenmeye devam eder. Paneldeki test ödeme akışı ve dijital menü teklif akışı ayrıdır.
+
 **Onay bekliyor.** Açılış tarihi işletme hazırlıklarına bağlı. Köşeli parantezler resmî belge veya danışman teyidi gereken alanları gösterir.
 
 ## Metin ve yerleşim

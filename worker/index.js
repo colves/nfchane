@@ -1,12 +1,14 @@
 import { InputError,email,text,uuid,validateOrder,validateProduct,validateFulfilment,statuses } from './validation.js';
 
-import {PaytrTestAttempt,PaytrTestError,paytrTestReady,startPaytrTest,testOrderQuote,getPaytrTest,acceptPaytrTestNotification} from './paytr-test.js';
+import {PaytrTestAttempt,PaytrTestError,paytrTestReady,startPaytrTest,testOrderQuote,getPaytrTest,acceptPaytrTestNotification,readNotification} from './paytr-test.js';
+import {CheckoutError,liveCheckoutReady,liveReference,reviewLiveOrder,beginLiveCheckout,viewLiveCheckout,recordLiveNotification,sendPendingOrderDocuments} from './live-checkout.js';
 
 import {manageCards,resolveCard} from './card-links.js';
 export {CardLinkRegistry} from './card-links.js';
 export {PaytrTestAttempt};
 
 const names={access:'__Host-nfchane_access',refresh:'__Host-nfchane_refresh',verifier:'__Host-nfchane_pkce',flow:'__Host-nfchane_flow',next:'__Host-nfchane_next'};
+const checkoutCookie='__Host-nfchane_checkout';
 const encoder=new TextEncoder();
 const security={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','X-Robots-Tag':'noindex'};
 class ApiError extends Error { constructor(status,message){super(message);this.status=status;} }
@@ -70,23 +72,58 @@ const nextPath=value=>value==='/siparis/'?'/siparis/':'/hesabim/';
 export async function handleApi(request,env,fetcher=fetch){
   const url=new URL(request.url),path=url.pathname;
   try{
-    if(path==='/api/status'&&request.method==='GET')return json({salesEnabled:false,paymentsEnabled:false,prepared:true});
+    const live = url.origin === env.APP_ORIGIN && liveCheckoutReady(env);
+    if(path==='/api/status'&&request.method==='GET')return json({salesEnabled:live,paymentsEnabled:live,prepared:true});
     if(path==='/api/customer/status'&&request.method==='GET')return json({enabled:env.CUSTOMER_AUTH_ENABLED==='true'});
     if(!['GET','POST','PATCH'].includes(request.method))throw new ApiError(405,'Bu istek yöntemi desteklenmiyor.');
-    // Neither an accidental environment flag nor client-supplied totals can open checkout.
-    if(path==='/api/orders'||path==='/api/payments')throw new ApiError(423,'Satış ve ödeme kapalı. Gerçek sipariş kabul edilmiyor.');
+    if(path==='/api/paytr/return'&&request.method==='GET'&&url.origin===env.APP_ORIGIN){
+      return new Response('<!doctype html><html lang="tr"><meta charset="utf-8"><title>PayTR ödeme sonucu</title><h1>Ödeme ekranı kapandı</h1><p>Sonuç PayTR bildiriminin ardından sipariş ekranında güncellenir.</p></html>',{
+        headers:{...security,'Content-Type':'text/html; charset=utf-8','X-Frame-Options':'SAMEORIGIN','Content-Security-Policy':"default-src 'none'; frame-ancestors 'self'; base-uri 'none'"},
+      });
+    }
     if(path==='/api/paytr/test/return'&&request.method==='GET'){
       return new Response('<!doctype html><html lang="tr"><meta charset="utf-8"><title>PayTR test sonucu</title><h1>Test ekranı kapandı</h1><p>Sonucu yönetim panelinden kontrol edin. Durum yalnızca PayTR bildirimi doğrulandıktan sonra güncellenir.</p></html>',{
         headers:{...security,'Content-Type':'text/html; charset=utf-8','X-Frame-Options':'SAMEORIGIN','Content-Security-Policy':"default-src 'none'; frame-ancestors 'self'; base-uri 'none'"},
       });
     }
-    // PayTR has one notification URL per store. Keep the old URL working during
-    // the switch and route only to the existing test handler until live orders
-    // have a durable payment record of their own.
     if(['/api/paytr/callback','/api/paytr/test/callback'].includes(path)&&request.method==='POST'){
-      if(url.origin!==env.APP_ORIGIN||!paytrTestReady(env))throw new ApiError(423,'PayTR testi yapılandırılmadı.');
-      if(!await acceptPaytrTestNotification(request,env))throw new ApiError(400,'PayTR test bildirimi doğrulanamadı.');
+      if(url.origin!==env.APP_ORIGIN)throw new ApiError(403,'İstek kaynağı doğrulanamadı.');
+      const fields = await readNotification(request);
+      if (!fields) throw new ApiError(400,'PayTR bildirimi okunamadı.');
+      const isLive = path==='/api/paytr/callback' && liveReference.test(fields.merchant_oid || '');
+      if(!isLive && !paytrTestReady(env))throw new ApiError(423,'PayTR testi yapılandırılmadı.');
+      // Keep processing previously started live payments when new sales are paused.
+      const accepted = isLive ? await recordLiveNotification(env,fields,fetcher)
+        : await acceptPaytrTestNotification(request,env,fields);
+      if(!accepted)throw new ApiError(400,'PayTR bildirimi doğrulanamadı.');
       return new Response('OK',{headers:{...security,'Content-Type':'text/plain; charset=utf-8'}});
+    }
+    if(['/api/orders','/api/orders/review','/api/payments'].includes(path)){
+      const statusRequest = path==='/api/payments' && request.method==='GET';
+      if(!live && !statusRequest)throw new ApiError(423,'Satış ve ödeme kapalı. Gerçek sipariş kabul edilmiyor.');
+      if(url.origin!==env.APP_ORIGIN || (!statusRequest && request.headers.get('Origin')!==env.APP_ORIGIN))
+        throw new ApiError(live?403:423,'İstek kaynağı doğrulanamadı.');
+      const stored = cookies(request)[checkoutCookie];
+      const access = /^[A-Za-z0-9_-]{43}$/.test(stored || '') ? stored : null;
+      if(statusRequest){
+        if(!access)throw new ApiError(live?404:423,'Ödeme oturumu bulunamadı.');
+        return json(await viewLiveCheckout(env,url.searchParams.get('reference'),await tokenHash(access),fetcher));
+      }
+      if(request.method!=='POST')throw new ApiError(405,'Bu istek yöntemi desteklenmiyor.');
+      const ip=request.headers.get('CF-Connecting-IP');
+      if(env.CHECKOUT_LIMITER && ip){
+        const limit=await env.CHECKOUT_LIMITER.limit({key:path+':'+ip});
+        if(!limit.success)throw new ApiError(429,'Çok sık deneme yapıldı. Bir dakika sonra tekrar deneyin.');
+      }
+      if(path==='/api/orders/review'){
+        const {review} = await reviewLiveOrder(env,await body(request),fetcher);
+        const response = json(review);
+        response.headers.append('Set-Cookie',cookie(checkoutCookie,access || randomToken(),86400));
+        return response;
+      }
+      if(path!=='/api/orders')throw new ApiError(405,'Bu istek yöntemi desteklenmiyor.');
+      if(!access)throw new ApiError(409,'Sipariş özetini yeniden açın.');
+      return json(await beginLiveCheckout(env,await body(request),ip,await tokenHash(access),fetcher));
     }
     if(request.method!=='GET'&&request.headers.get('Origin')!==authOrigin(url,env))throw new ApiError(403,'İstek kaynağı doğrulanamadı.');
     if(!configured(env))throw new ApiError(503,'Yönetim bağlantısı hazırlanıyor.');
@@ -189,12 +226,15 @@ export async function handleApi(request,env,fetcher=fetch){
       const destination=['customer','recovery'].includes(flow)?'/hesabim/':'/yonetim/';
       return clearCookies(new Response(null,{status:303,headers:{...security,Location:authOrigin(url,env)+destination+'#giris-hatasi'}}));
     }
-    if(error instanceof ApiError||error instanceof PaytrTestError)return json({error:error.message},error.status);
+    if(error instanceof ApiError||error instanceof PaytrTestError||error instanceof CheckoutError)return json({error:error.message},error.status);
     if(error instanceof InputError)return json({error:error.message},400);
     return json({error:'İşlem tamamlanamadı. Daha sonra tekrar deneyin.'},503);
   }
 }
 export default {
+  scheduled(_event,env,ctx) {
+    ctx.waitUntil(sendPendingOrderDocuments(env));
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) return handleApi(request, env);
@@ -217,7 +257,7 @@ export default {
 
     if (url.pathname.startsWith('/r/')) return resolveCard(request,env);
     const asset = await env.ASSETS.fetch(request);
-    if (url.origin === env.APP_ORIGIN && url.pathname === '/yonetim/' && asset.ok) {
+    if (url.origin === env.APP_ORIGIN && ['/yonetim/','/siparis/','/siparis/index.html'].includes(url.pathname) && asset.ok) {
       const headers = new Headers(asset.headers);
       const csp = headers.get('Content-Security-Policy');
       if (csp) {

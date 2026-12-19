@@ -73,7 +73,8 @@ const format = minor => money.format(minor / 100);
 
 // Attachment body for an order email. The sender must use the saved record.
 export function checkoutAttachment(record) {
-  const {seller,contact,deliveryAddress,items,shipping,totals,documents} = record.snapshot;
+  const {seller,contact,deliveryAddress,billing,items,shipping,totals,documents} = record.snapshot;
+  const billingAddress = billing.address || deliveryAddress;
   const itemLines = items.map(item => [
     `${item.productName} · ${item.quantity} adet · ${format(item.grossMinor)}`,
     `Okutma: ${({hybrid:'QR + NFC',qr:'Yalnız QR',nfc:'Yalnız NFC'})[item.connection]}. Bağlantı: ${item.linkType === 'dynamic' ? 'Değiştirilebilir' : 'Sabit'}.`,
@@ -86,6 +87,7 @@ export function checkoutAttachment(record) {
     `Onay zamanı: ${record.acceptedAt}`,
     `Satıcı: ${seller.legalName}\n${seller.address}\n${seller.email} · ${seller.phone}\nKEP: ${seller.kep}`,
     `Alıcı: ${contact.name}\nTeslimat: ${deliveryAddress.line1}, ${deliveryAddress.district} / ${deliveryAddress.city}`,
+    `Fatura: ${billing.company || billing.name || contact.name}\n${billingAddress.line1}, ${billingAddress.district || deliveryAddress.district || ''} / ${billingAddress.city || deliveryAddress.city || ''}`,
     ...itemLines,
     'Ayıplı, yanlış, hasarlı veya çalışmayan ürünlerde tüketicinin yasal hakları saklıdır.',
     `Ürünler (vergiler dahil): ${format(totals.subtotalMinor)}\nKargo: ${format(totals.shippingMinor)}\nToplama dahil KDV: ${format(totals.taxMinor)}\nÖdenecek toplam: ${format(totals.totalMinor)}`,

@@ -65,7 +65,7 @@ function province(value) {
   return canonical;
 }
 
-export function validateOrder(input) {
+export function validateOrder(input, {checkout = false} = {}) {
   if (!object(input) || !Array.isArray(input.items) || input.items.length<1 || input.items.length>30) fail('Sepette 1–30 ürün seçimi olmalı.');
   const requestKey=uuid(input.requestKey);
   const c=input.contact, a=input.address, b=input.billing;
@@ -91,7 +91,8 @@ export function validateOrder(input) {
   const seen=new Set();
   const items=input.items.map(item=>{
     if(!object(item)||!ids.includes(item.productId)||!methods.includes(item.connection)||!['static','dynamic'].includes(item.linkType)) fail('Ürün seçeneklerini kontrol edin.');
-    if((item.sizeCm!==10&&item.sizeCm!==9.4)||!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>1000||item.material!=='clear') fail('Kart ölçüsü, şeffaf pleksi ve adedi kontrol edin.');
+    const sizes = checkout ? [9.4] : [9.4, 10];
+    if(!sizes.includes(item.sizeCm)||!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>1000||item.material!=='clear') fail('Kart ölçüsü, şeffaf pleksi ve adedi kontrol edin.');
     if(item.connection==='nfc'&&item.linkType!=='static') fail('Yalnız NFC için sabit bağlantı seçilmeli.');
     const menuService=item.productId==='menu'?item.menuService:null;
     if(item.productId==='menu'&&!menus.includes(menuService)) fail('Menü hizmetini seçin.');
@@ -122,10 +123,11 @@ export function validateOrder(input) {
     if(seen.has(key)) fail('Aynı seçenekleri tek satırda birleştirin.'); seen.add(key);
     return {productId:item.productId,sizeCm:item.sizeCm,...(item.sizeCm===9.4?{changePack:item.changePack}:{}),material:'clear',connection:item.connection,linkType:item.linkType,quantity:item.quantity,menuService,personalization};
   });
+  const accountMode=input.accountMode||'guest';if(!['guest','member'].includes(accountMode))fail('Hesap tercihini kontrol edin.');
+  if (checkout) return {requestKey,contact,address,billing,items,accountMode};
   if (input.preInformationConfirmed !== true) fail('Ön bilgilendirme formunu okuduğunuzu teyit edin.');
   if (input.distanceContractAccepted !== true) fail('Test işlemi için mesafeli satış sözleşmesini onaylayın.');
   if(input.confirmTest!==true) fail('Bunun gerçek satış olmayan test kaydı olduğunu onaylayın.');
-  const accountMode=input.accountMode||'guest';if(!['guest','member'].includes(accountMode))fail('Hesap tercihini kontrol edin.');
   return {requestKey,contact,address,billing,items,accountMode,preInformationConfirmed:true,distanceContractAccepted:true,confirmTest:true};
 }
 export function validateFulfilment(input) {

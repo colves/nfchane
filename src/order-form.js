@@ -6,8 +6,9 @@ import {cardUnitMinor,cardSubtotalMinor,formatCardPrice,shippingPreview,shipping
 import {products,restoreCart,connectionLabels,linkLabels,menuLabels,contactUrl,sizeLabels} from './shop.js';
 import {renderCardMedia} from './product-media.js';
 import {validateOrder} from '../worker/validation.js';
+import {reviewPayment,resumePayment} from './order-payment.js';
 const form=document.querySelector('#order-form'),notice=document.querySelector('#order-message'),submit=document.querySelector('#order-submit');
-let requestKey=crypto.randomUUID(),canSubmit=false,cart=[],accountMode='guest';
+let requestKey=crypto.randomUUID(),canSubmit=false,cart=[],accountMode='guest',liveCheckout=false;
 try{cart=restoreCart(sessionStorage.getItem('nfc-preview-cart'));}catch{}
 document.querySelector('#order-layout').hidden = !cart.length;
 document.querySelector('#order-preview-note').hidden = !cart.length;
@@ -59,7 +60,8 @@ form.addEventListener('submit',async event=>{
   event.preventDefault();if(!cart.length||submit.disabled)return;submit.disabled=true;submit.setAttribute('aria-busy','true');
   try{
     const values=Object.fromEntries(new FormData(form));
-    const payload=validateOrder({requestKey,accountMode,contact:{name:values.name,email:values.email,phone:values.phone},address:{recipient:values.recipient,line1:values.line1,city:values.city,district:values.district,postcode:values.postcode,country:'TR'},billing:{type:values.billingType,company:values.company,taxOffice:values.taxOffice,taxNumber:values.taxNumber,...(values.separateBilling?{address:{line1:values.billingLine1,city:values.billingCity,district:values.billingDistrict,postcode:values.billingPostcode,country:'TR'}}:{})},preInformationConfirmed:form.elements.termsAccepted.checked,distanceContractAccepted:form.elements.termsAccepted.checked,confirmTest:form.elements.confirmTest.checked,items:cart.map((item,index)=>({...item,sizeCm:Number(item.size.split('x')[0]),menuService:item.menuType,personalization:{businessName:values[`businessName-${index}`],...targets[index](),lockNfc:values[`lockNfc-${index}`]==="on",notes:values[`notes-${index}`],accountHolder:values[`accountHolder-${index}`],iban:values[`iban-${index}`]}}))});
+    const payload=validateOrder({requestKey,accountMode:liveCheckout ? "guest" : accountMode,contact:{name:values.name,email:values.email,phone:values.phone},address:{recipient:values.recipient,line1:values.line1,city:values.city,district:values.district,postcode:values.postcode,country:'TR'},billing:{type:values.billingType,company:values.company,taxOffice:values.taxOffice,taxNumber:values.taxNumber,...(values.separateBilling?{address:{line1:values.billingLine1,city:values.billingCity,district:values.billingDistrict,postcode:values.billingPostcode,country:'TR'}}:{})},preInformationConfirmed:form.elements.termsAccepted.checked,distanceContractAccepted:form.elements.termsAccepted.checked,confirmTest:form.elements.confirmTest.checked,items:cart.map((item,index)=>({...item,sizeCm:Number(item.size.split('x')[0]),menuService:item.menuType,personalization:{businessName:values[`businessName-${index}`],...targets[index](),lockNfc:values[`lockNfc-${index}`]==="on",notes:values[`notes-${index}`],accountHolder:values[`accountHolder-${index}`],iban:values[`iban-${index}`]}}))},{checkout:liveCheckout});
+    if (liveCheckout) { await reviewPayment(payload); return; }
     if (!canSubmit) {
       message(notice,'Test formu doğrulandı. Bilgiler bu tarayıcıda kontrol edildi. Kalıcı test kaydı oluşturmak için yönetici girişi yapabilirsiniz.');
       notice.scrollIntoView({block:'center'});
@@ -73,6 +75,24 @@ form.addEventListener('submit',async event=>{
   }catch(error){message(notice,error.message,true);notice.scrollIntoView({behavior:'auto',block:'center'});}finally{submit.disabled=false;submit.removeAttribute('aria-busy');}
 });
 async function start(){
+  if (resumePayment()) return;
+  try { liveCheckout = (await api("/api/status")).salesEnabled === true; } catch {}
+  if (liveCheckout) {
+    document.querySelector(".preview-bar").hidden = true;
+    document.querySelector("#order-preview-note").hidden = true;
+    document.querySelector(".prep-heading h1").textContent = "Sipariş bilgileri";
+    document.querySelector(".prep-order-summary h2").textContent = "Sipariş özeti";
+    document.querySelector(".prep-footer").textContent = "NFCHane";
+    for (const field of [form.elements.confirmTest,form.elements.termsAccepted]) {
+      field.disabled = true;
+      field.closest(field.name === "confirmTest" ? "label" : "fieldset").hidden = true;
+    }
+    document.querySelector("[data-test-billing]").hidden = true;
+    document.querySelector("#order-access").textContent = "";
+    submit.textContent = "Sipariş özetini görüntüle";
+    submit.disabled = false;
+    return;
+  }
   if(new URLSearchParams(location.search).get('misafir')!=='1'){try{const customer=await api('/api/customer/session');if(customer.authenticated){accountMode='member';form.elements.email.value=customer.user.email;}}catch{}}
   try {
     const session = await api('/api/session');
@@ -95,6 +115,7 @@ async function start(){
   }
 }
 if (cart.length) start();
+else if (resumePayment()) document.querySelector("#empty-order").hidden = true;
 window.addEventListener('pageshow', event => {
   if (!event.persisted) return;
   try {
