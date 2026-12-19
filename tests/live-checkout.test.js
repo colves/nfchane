@@ -28,6 +28,7 @@ const request=(path,data,cookie,origin=env.APP_ORIGIN)=>new Request(env.APP_ORIG
 test('checkout derives prices, requires the reviewed snapshot and creates a live payment after persistence',async()=>{
   let stored, gatewayCalls=0;
   const provider=async (url,options)=>{
+    assert.equal(options.redirect,'manual');
     if (url.includes('/products?')) return Response.json([{id:'google',name:'Google Yorum Kartı'}]);
     if (url.endsWith('_create')) {
       const values=JSON.parse(options.body);

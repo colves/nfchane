@@ -42,7 +42,7 @@ async function requestDb(env, endpoint, {data, fetcher}) {
   const response = await fetcher(env.SUPABASE_URL + '/rest/v1/' + endpoint,{
     method:data ? 'POST' : 'GET',
     headers:{apikey:env.SUPABASE_CHECKOUT_SECRET,'Content-Type':'application/json'},
-    ...(data && {body:JSON.stringify(data)}),redirect:'error',signal:AbortSignal.timeout(10000),
+    ...(data && {body:JSON.stringify(data)}),redirect:'manual',signal:AbortSignal.timeout(10000),
   });
   if (response.ok) {
     const payload = await response.text();
@@ -128,7 +128,7 @@ export async function sendPendingOrderDocuments(env, fetcher = fetch) {
     let response;
     try {
       response = await fetcher('https://api.resend.com/emails',{
-        method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
+        method:'POST',redirect:'manual',signal:AbortSignal.timeout(8000),
         headers:{Authorization:'Bearer '+env.ORDER_EMAIL_API_KEY,'Content-Type':'application/json',
           'Idempotency-Key':'nfchane-documents/'+job.id},
         body:JSON.stringify({
